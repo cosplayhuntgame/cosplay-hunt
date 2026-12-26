@@ -1,12 +1,29 @@
-# Cosplay Hunt — spot-the-cosplay bingo
+# Cosplay Hunt
 
-A small webapp for running a "Cosplay Hunt" bingo challenge at conventions.
-Attendees log the character they're cosplaying and play a bingo card of
-characters expected at the con. Admins create conventions, add characters
-(with reference photos), and build bingo cards.
+A web app for running a Cosplay Hunt at conventions. Players ("Hunters") sign
+up with a photo of their cosplay and get a list of other Hunters to find. When
+they meet a target, they enter that person's 4-digit code to score a point.
 
-Stack: **Next.js (App Router)** + **Supabase** (Postgres, Auth, Storage) +
-**Tailwind CSS**, deployable to **Vercel**.
+Admins create conventions, approve players, and can show a leaderboard with the
+latest captures on a big screen.
+
+Built with **Next.js (App Router)**, **Supabase** (Postgres, Auth, Storage) and
+**Tailwind CSS**. We host it on **Vercel**, but it can run on any host that
+supports Next.js.
+
+## How the game works
+
+- A Hunter has up to 5 targets at a time. A captured target is replaced by a new
+  one, and each target can be captured only once per convention.
+- Only approved, visible players can be a target. New players start as pending,
+  and go back to pending when they edit their profile. They can hunt meanwhile.
+- Invisible players don't need a photo or character. They can hunt, but are
+  never a target.
+- Hunters can swap their whole target list once every 60 minutes.
+- Players are logged out every night. They get back in with their recovery code,
+  which Admins can look up in the player's details.
+
+The number of targets, points and cooldown are set in `lib/constants.js`.
 
 ## 1. Create a Supabase project
 
@@ -35,20 +52,38 @@ string. Players can't join without it.
 
 ## 3. Run it locally
 
+You need Node.js 22.19 or newer.
+
 ```bash
 npm install
 npm run dev
 ```
 
-Visit `http://localhost:3000` for the public site, and
-`http://localhost:3000/admin` to sign in and manage conventions.
+Go to `http://localhost:3000/admin` first, sign in and create a convention.
+The public site at `http://localhost:3000` shows the current or next
+convention, and stays empty without one.
 
 ## 4. Deploy
 
-Push this to a GitHub repo and import it into
-[Vercel](https://vercel.com/new). Add the same environment variables
-in the Vercel project settings, then deploy. The free tier is plenty for
-convention-scale traffic.
+Every host needs the four environment variables from `.env.example`. Set them
+before building, as the `NEXT_PUBLIC_` ones are built into the site.
+
+The big-screen display shows the address and QR code of the live site. For your
+own copy, change them in `HowToPlaySection.js`.
+
+### Vercel
+
+Import the GitHub repo into [Vercel](https://vercel.com/new), add the
+environment variables in the project settings, and deploy.
+
+### Other hosts
+
+- **Your own server:** run `npm run build`, then `npm start`.
+- **Cloudflare Workers:** `wrangler.jsonc` and `open-next.config.ts` are set up
+  for this. Change `name` in `wrangler.jsonc`, and `service` under `services` to
+  the same name. Then run `npx wrangler login` and `npm run deploy`. This copies
+  the values from `.env.local` into the Worker, including the secret ones, so
+  never share the `.open-next` build folder.
 
 ## How it's organized
 
@@ -85,18 +120,12 @@ route. Move it to the top-level `components` once another route needs it.
 Everything exported from `app/actions` can be called by anyone, so each action
 has to check the login itself. Put helpers without a check in `lib/data`.
 
-## Notes on the current scope
+## Good to know
 
-- **Bingo progress is local-only.** A visitor's tapped/"spotted" squares
-  are saved in their browser's `localStorage`, not the database. There's
-  no visitor accounts, and no server-side tracking of who's found what —
-  matches what was asked for "for now." If you later want a leaderboard
-  or synced progress across devices, that would mean adding a
-  `bingo_progress` table and either visitor accounts or a per-card share
-  code.
-- **Every Supabase Auth user is an Admin.** Simple and fine for a small
-  trusted group; if the group grows, consider adding a `profiles` table
-  with a `role` column and checking that in the RLS policies instead of
-  just `auth.role() = 'authenticated'`.
-- **Bingo cards are built from a dropdown per square**, with a "Shuffle
-  from characters" button to auto-fill randomly and then hand-adjust.
+- **Every Supabase Auth user is an Admin.** That's fine for a small trusted
+  group. If it grows, consider a `profiles` table with a `role` column, and
+  check it in `isAdminRequest` and in the RLS policies.
+- **The server skips the RLS policies.** It uses the service_role key, so the
+  login checks in the code are what protects player data.
+- **Changing `RECOVERY_SECRET` logs out all players.** Existing recovery codes
+  keep working, as they are stored in the database.
