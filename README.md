@@ -27,6 +27,8 @@ supports Next.js.
   the player's own approval status.
 - Players are logged out every night. They get back in with their recovery code,
   which Admins can look up in the player's details.
+- Admins can remove a single player from the Submissions tab. This also deletes
+  their photo and every capture they were part of, but others keep their points.
 
 The number of targets, points and cooldown are set in `lib/constants.js`.
 

@@ -9,7 +9,6 @@ import LeaderBoard from "./LeaderBoard";
 import { ConventionInfo } from "./ConventionInfo";
 import { loadAdminPlayers } from "@/app/actions/player";
 import { approvalStatuses } from "@/lib/constants";
-import { Modal } from "@/components/modals/Modal";
 import { TargetInfoContent } from "@/components/hunters/TargetInfoModal";
 
 export default function AdminDashboard({ convention }) {
@@ -80,6 +79,11 @@ export default function AdminDashboard({ convention }) {
     setSelectedTarget(null);
   };
 
+  // Update the lists right away, instead of at the next poll
+  const handlePlayerRemoved = (playerUid) => {
+    setPlayers((prev) => prev.filter((player) => player.app_uid !== playerUid));
+  };
+
   const handleUpdateTarget = (updatedPlayer) => {
     setSelectedTarget(updatedPlayer);
   };
@@ -118,7 +122,9 @@ export default function AdminDashboard({ convention }) {
       </div>
 
       {tab === "approval" && <ApprovalList submissions={approval} />}
-      {tab === "submissions" && <SubmissionList submissions={submissions} />}
+      {tab === "submissions" && (
+        <SubmissionList submissions={submissions} onPlayerRemoved={handlePlayerRemoved} />
+      )}
       {tab === "leaderboard" && (
         <LeaderBoard
           leaderBoard={leaderBoard}

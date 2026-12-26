@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Trash2 } from "lucide-react";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { CenteredModal } from "@/components/modals/CenteredModal";
 import { ErrorBubble } from "@/components/ui/ErrorBubble";
@@ -13,9 +14,11 @@ import { formatNumber } from "@/lib/format/formatNumber";
 import { formatPlayerCode } from "@/lib/format/formatPlayerCode";
 import { getPhotoUrl } from "@/lib/photos/photoUrls";
 import { RejectHunterModal } from "./RejectHunterModal";
+import { RemoveHunterModal } from "./RemoveHunterModal";
 
 // ---------------------------------------------------------------------------
 // Modal contents
+// Pass onRemoved to let an Admin remove the Hunter from here
 // ---------------------------------------------------------------------------
 export function TargetInfoContent({
     target,
@@ -25,6 +28,7 @@ export function TargetInfoContent({
     captured = false,
     onOpenCapture,
     onUpdateTarget,
+    onRemoved,
 }) {
     const photoUrl = getPhotoUrl(target);
 
@@ -33,6 +37,7 @@ export function TargetInfoContent({
     const [currentRejectReason, setCurrentRejectReason] = useState(target?.reject_reason || null);
     const [isUpdating, setIsUpdating] = useState(false);
     const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
+    const [isRemoveModalOpen, setIsRemoveModalOpen] = useState(false);
 
     useEffect(() => {
         setErrored(false);
@@ -105,6 +110,17 @@ export function TargetInfoContent({
             onClose();
         }
     };
+
+    // Instead of the details, not on top: two open modals both close on Escape
+    if (isAdmin && isRemoveModalOpen) {
+        return (
+            <RemoveHunterModal
+                hunter={target}
+                onClose={() => setIsRemoveModalOpen(false)}
+                onRemoved={onRemoved}
+            />
+        );
+    }
 
     return (
         <>
@@ -195,6 +211,20 @@ export function TargetInfoContent({
                                     Approve
                                 </button>
                             </div>
+
+                            {onRemoved && (
+                                <div className="mt-4 border-t border-parchment/10 pt-3 text-center">
+                                    <button
+                                        type="button"
+                                        disabled={isUpdating}
+                                        onClick={() => setIsRemoveModalOpen(true)}
+                                        className="inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 font-body text-sm font-semibold text-red-400 transition-all hover:bg-red-600/80 hover:text-white active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50 disabled:opacity-50"
+                                    >
+                                        <Trash2 size={16} aria-hidden="true" />
+                                        Remove Hunter
+                                    </button>
+                                </div>
+                            )}
                         </div>
                     ) : (
                         /* ---------------------------------------------------- */
