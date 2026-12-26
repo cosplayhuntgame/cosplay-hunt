@@ -16,8 +16,8 @@ export function NoCharFoundModal({ onClose }) {
       </h2>
       <p className="font-sans text-sm leading-relaxed text-parchment/80">
         It looks like you have exhausted the current target pool, well done!
-        Come back and try to refresh in a bit to see if any new cosplayers
-        appeared on site!
+        Come back in a bit and request new targets to see if any new
+        cosplayers appeared on site!
       </p>
     </Modal>
   );

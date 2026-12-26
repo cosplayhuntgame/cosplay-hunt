@@ -2,8 +2,15 @@
 
 import { useState, useEffect } from "react";
 import { RefreshCcw } from "lucide-react";
-import { NR_TARGETS, REFRESH_COOLDOWN_MILLISECONDS, REFRESH_COOLDOWN_MINUTES } from "@/lib/constants";
-import { performCapture, refreshTargets } from "@/app/actions/target";
+import {
+  NR_TARGETS,
+  REFRESH_COOLDOWN_MILLISECONDS,
+  REFRESH_COOLDOWN_MINUTES,
+  REFRESH_PERIOD,
+} from "@/lib/constants";
+import { loadHunterUpdates, performCapture, refreshTargets } from "@/app/actions/target";
+import { usePageVisible } from "@/hooks/usePageVisible";
+import { usePolling } from "@/hooks/usePolling";
 import { formatMMSS } from "@/lib/format/formatDateTime";
 import { getPhotoRoute } from "@/lib/photos/photoUrls";
 
@@ -26,7 +33,7 @@ import { approvalStatuses } from "@/lib/constants";
 // ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
-export default function HunterPage({ convention, hunter, targets }) {
+export default function HunterPage({ convention, hunter, targets, initialPoolExhausted }) {
   const router = useRouter();
   const [currentHunter, setCurrentHunter] = useState(hunter);
   const [infoTargetId, setInfoTargetId] = useState(null);
@@ -36,6 +43,7 @@ export default function HunterPage({ convention, hunter, targets }) {
   const [score, setScore] = useState(hunter?.score ?? 0);
   const [isInvisible, setIsInvisible] = useState(Boolean(hunter?.invisible));
   const [currentTargets, setCurrentTargets] = useState(targets);
+  const [poolExhausted, setPoolExhausted] = useState(initialPoolExhausted);
   const [showNoCharFoundModal, setShowNoCharFoundModal] = useState(false);
   const [refreshAll, setRefreshAll] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -103,6 +111,29 @@ export default function HunterPage({ convention, hunter, targets }) {
     };
   }, [lastRefreshTime]);
 
+  // Follow changes by others: the hunter's own approval, and targets that became unavailable
+  async function checkForUpdates() {
+    try {
+      const { status, targets, poolExhausted } = await loadHunterUpdates(
+        convention.id,
+        hunter.app_uid,
+        currentTargets.map((target) => target.app_uid)
+      );
+
+      setCurrentHunter((prev) => ({ ...prev, ...status }));
+      setIsInvisible(Boolean(status.invisible));
+      setPoolExhausted(poolExhausted);
+      if (targets) setCurrentTargets(targets);
+    } catch (error) {
+      // Keep showing the last data, and try again at the next check
+      console.error("[checkForUpdates] Could not load updates:", error);
+    }
+  }
+
+  // Pauses in the background, and checks right away when the hunter returns
+  const isPageVisible = usePageVisible();
+  usePolling(checkForUpdates, hunter && isPageVisible ? REFRESH_PERIOD * 1000 : null);
+
   // Saves the capture and updates the page. Returns "success", "wrong", "duplicate" or "failed"
   async function handleCapture(conventionId, hunterId, targetId, code) {
     const { targets, score, wrongCode, alreadyCaptured, error } = await performCapture(
@@ -119,6 +150,7 @@ export default function HunterPage({ convention, hunter, targets }) {
     setScore(score);
     // Overwrite local UI state with exact DB target order
     setCurrentTargets(targets);
+    checkForUpdates(); // The pool just got smaller
 
     return alreadyCaptured ? "duplicate" : "success";
   }
@@ -131,11 +163,18 @@ export default function HunterPage({ convention, hunter, targets }) {
     try {
       const result = await refreshTargets(conventionId, hunterId);
 
+      // The button shows why, so this needs no error message
+      if (result.poolExhausted) {
+        setPoolExhausted(true);
+        return;
+      }
+
       // Also when refused, so the countdown shows the time that is really left
       setLastRefreshTime(new Date(result.lastRefresh).getTime());
 
       if (result.ok) {
         setCurrentTargets(result.targets);
+        checkForUpdates();
       } else {
         setRefreshError(result.error);
       }
@@ -184,7 +223,15 @@ export default function HunterPage({ convention, hunter, targets }) {
     : null;
 
   const isCooldownActive = timeLeftSeconds > 0;
-  const isRefreshDisabled = isCooldownActive || isRefreshing;
+  const isRefreshDisabled = poolExhausted || isCooldownActive || isRefreshing;
+
+  let refreshLabel = "Request new targets";
+  if (poolExhausted) {
+    refreshLabel = "You have exhausted the Target pool";
+  } else if (isCooldownActive) {
+    refreshLabel = formatMMSS(timeLeftSeconds);
+  }
+
   const currentInfoTarget = currentTargets.find((t) => t?.app_uid === infoTargetId);
 
   if (!hunter) {
@@ -256,7 +303,7 @@ export default function HunterPage({ convention, hunter, targets }) {
             }`}
         >
           <RefreshCcw size={17} strokeWidth={2.25} className={isRefreshDisabled ? "opacity-40" : ""} />
-          {isCooldownActive ? formatMMSS(timeLeftSeconds) : "Request new targets"}
+          {refreshLabel}
         </button>
 
         <ErrorBubble message={refreshError} className="mx-4 mt-3" />
