@@ -346,8 +346,8 @@ export function EditProfileModal({
                     >
                         Cancel
                     </button>
-                    <button type="submit" className="btn-primary" disabled={saving}>
-                        {saving ? <>Saving<LoadingDots /></> : "Submit changes"}
+                    <button type="submit" className="btn-primary" disabled={saving || preparingPhoto}>
+                        {saving ? <>Saving<LoadingDots /></> : preparingPhoto ? <>Processing photo<LoadingDots /></> : "Submit changes"}
                     </button>
                 </div>
             </form>

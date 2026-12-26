@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { formatDateTime } from "@/lib/format/formatDateTime";
 import Avatar from "@/components/ui/Avatar";
 import { DeleteButton } from "@/components/ui/DeleteButton";
+import { LoadingDots } from "@/components/ui/LoadingDots";
 import { InputRow } from "@/components/ui/InputRow";
 import ConfirmationModal from "@/components/modals/ConfirmationModal";
 import { removeConventionLogo, updateConvention } from "@/app/actions/convention";
@@ -204,7 +205,7 @@ export function ConventionInfo({ convention }) {
                     </button>
 
                     <button type="submit" className="btn-primary" disabled={saving || preparingLogo}>
-                        Submit changes
+                        {saving ? <>Saving<LoadingDots /></> : preparingLogo ? <>Processing logo<LoadingDots /></> : "Submit changes"}
                     </button>
 
                     <button

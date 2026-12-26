@@ -140,7 +140,7 @@ export default function ConventionForm({ onConventionCreated }) {
                 {error && <p className="text-sm text-flare">{error}</p>}
 
                 <button className="btn-primary" type="submit" disabled={saving || preparingLogo}>
-                    {saving ? <>Creating<LoadingDots /></> : "Create convention"}
+                    {saving ? <>Creating<LoadingDots /></> : preparingLogo ? <>Processing logo<LoadingDots /></> : "Create convention"}
                 </button>
             </form>
         </section>

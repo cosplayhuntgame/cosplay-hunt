@@ -8,6 +8,7 @@ import { initialsFor } from "@/lib/format/initialsFor";
 import { approvalStatusLabels, approvalStatuses } from "@/lib/constants";
 import { updatePlayerApproval } from "@/app/actions/player";
 import { CaptureButton } from "./CaptureButton";
+import { LoadingDots } from "@/components/ui/LoadingDots";
 import { DetailRow } from "@/components/ui/DetailRow";
 import { formatNumber } from "@/lib/format/formatNumber";
 import { formatPlayerCode } from "@/lib/format/formatPlayerCode";
@@ -192,7 +193,7 @@ export function TargetInfoContent({
                                     onClick={() => updateApprovalStatus(approvalStatuses.APPROVED)}
                                     className="flex-1 cursor-pointer rounded-xl bg-sage px-4 py-2.5 font-body text-sm font-bold text-ink transition-all hover:bg-sage/90 hover:shadow-lg hover:shadow-sage/10 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage/50"
                                 >
-                                    Approve
+                                    {isUpdating ? <>Approving<LoadingDots /></> : "Approve"}
                                 </button>
                             </div>
                         </div>

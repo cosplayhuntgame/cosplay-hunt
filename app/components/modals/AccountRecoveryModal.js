@@ -27,19 +27,17 @@ export default function AccountRecoveryModal({ conventionId, onClose }) {
             const redirectPage = await recoverPlayer(conventionId, cleanCode);
             if (redirectPage?.ok === false) {
                 setError(redirectPage.error);
+                setSaving(false);
                 return;
             }
 
+            // Keep loading until the new page is there.
             // Not window.location.assign: see JoinModal.
             router.push(redirectPage);
-
-            onClose();
-            setRecoveryCode("");
         } catch (err) {
             if (isRedirectError(err)) throw err;
             console.error("Recovery failed:", err);
             setError("Something went wrong. Please try again.");
-        } finally {
             setSaving(false);
         }
     };
