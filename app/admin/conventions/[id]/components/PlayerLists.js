@@ -16,7 +16,14 @@ function normalizeTarget(item) {
 
 // Clickable list of players that opens the admin details of the selected player.
 // Use renderDetails to show more about each player behind their name.
-function PlayerList({ players, emptyMessage, renderDetails, closeOnAction = false }) {
+// Pass onPlayerRemoved to let the admin remove the selected player.
+function PlayerList({
+  players,
+  emptyMessage,
+  renderDetails,
+  closeOnAction = false,
+  onPlayerRemoved,
+}) {
   const [selectedTarget, setSelectedTarget] = useState(null);
 
   if (players.length === 0) {
@@ -53,13 +60,20 @@ function PlayerList({ players, emptyMessage, renderDetails, closeOnAction = fals
           onClose={() => setSelectedTarget(null)}
           isAdmin={true}
           closeOnAction={closeOnAction}
+          onRemoved={
+            onPlayerRemoved &&
+            ((playerUid) => {
+              setSelectedTarget(null);
+              onPlayerRemoved(playerUid);
+            })
+          }
         />
       )}
     </>
   );
 }
 
-export function SubmissionList({ submissions }) {
+export function SubmissionList({ submissions, onPlayerRemoved }) {
   const getStatusBadgeClass = (status) => {
     switch (status) {
       case "APPROVED":
@@ -76,6 +90,7 @@ export function SubmissionList({ submissions }) {
     <PlayerList
       players={submissions}
       emptyMessage="No cosplay entries logged yet."
+      onPlayerRemoved={onPlayerRemoved}
       renderDetails={(player) => (
         <>
           <span className="text-parchment/60">[score: {player.score}]</span>{" "}

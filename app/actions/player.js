@@ -10,7 +10,7 @@ import { requireHunter } from "@/lib/auth/requireHunter";
 import { approvalStatuses } from "@/lib/constants";
 import { createPlayerPhoto, deletePhotoFromStorage } from "@/lib/data/playerPhotos";
 import { loadPlayerFromUid, updatePlayerRow } from "@/lib/data/players";
-import { logDbError } from "@/lib/errors/dbErrors";
+import { logDbError, throwOnError } from "@/lib/errors/dbErrors";
 import { UserFacingError, toActionFailure } from "@/lib/errors/userFacingError";
 import { getTrimmedString, isNonEmptyFile } from "@/lib/forms/formFields";
 
@@ -312,6 +312,47 @@ export async function removePlayerPhotoFromUid(playerUid) {
     } catch (err) {
         console.error(`❌ [removePlayerPhotoFromUid] Unhandled error:`, err);
         throw err;
+    }
+}
+
+// Remove a single Hunter, with their photo and every capture they were involved in.
+// Returns { ok: false, error } for expected failures
+export async function removeHunter(playerUid) {
+    await requireAdmin();
+
+    try {
+        const { data: player, error: loadError } = await supabase
+            .from("players")
+            .select("image_url")
+            .eq("app_uid", playerUid)
+            .maybeSingle();
+
+        throwOnError(loadError, "Could not load the hunter to remove");
+
+        // Already removed, for example by another Admin
+        if (!player) return { ok: true };
+
+        // Photo first: once the row is gone, nothing points to a photo that failed to delete
+        const storageError = await deletePhotoFromStorage(player.image_url);
+        if (storageError) {
+            throw new UserFacingError("Could not delete this Hunter's photo. Please try again.");
+        }
+
+        // The database deletes their captures along with the row, both as hunter and as
+        // target (on delete cascade). Target lists of others are repaired when they are loaded
+        const { error: deleteError } = await supabase
+            .from("players")
+            .delete()
+            .eq("app_uid", playerUid);
+
+        if (deleteError) {
+            logDbError("[removeHunter] Could not delete the hunter", deleteError);
+            throw new UserFacingError("Could not remove this Hunter. Please try again.");
+        }
+
+        return { ok: true };
+    } catch (err) {
+        return toActionFailure(err);
     }
 }
 
