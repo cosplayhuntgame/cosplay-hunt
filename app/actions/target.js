@@ -1,360 +1,187 @@
 "use server";
 
-import { approvalStatuses, CAPTURE_REWARD, NR_TARGETS } from "@/lib/constants";
-import { supabase } from "@/lib/supabaseServer";
-import { stringFromTargetList, targetListFromString } from "@/lib/targetList";
+import { supabase } from "@/lib/supabase/server";
+import { requireHunter } from "@/lib/auth/requireHunter";
+import {
+  CAPTURE_REWARD,
+  REFRESH_COOLDOWN_MILLISECONDS,
+  REFRESH_COOLDOWN_MINUTES,
+} from "@/lib/constants";
+import { insertCapture } from "@/lib/data/captures";
+import { checkPlayerCode, getCurrentScore, incrementScore } from "@/lib/data/players";
+import {
+  addNewTargets,
+  getHunterTargetIds,
+  getTargetProfiles,
+  isPoolExhausted,
+  loadPossibleTargets,
+  replaceCapturedTarget,
+  replaceUnavailableTargets,
+  saveTargetIds,
+} from "@/lib/data/targets";
+import { stringFromTargetList, targetListFromString } from "@/lib/data/targetList";
+import { throwOnError } from "@/lib/errors/dbErrors";
 
-// Load capture data
-export async function loadCaptures(conventionId) {
-  const { data: captures, error } = await supabase
-    .from("captures")
-    .select("*")
-    .eq("convention_id", conventionId);
+/* What the hunter page checks regularly: the hunter's own status, and their targets after replacing
+   the unavailable ones. Many hunters call this at once, so the target profiles are only
+   included when the list differs from knownTargetIds. Otherwise, targets is null */
+export async function loadHunterUpdates(conventionId, hunterId, knownTargetIds) {
+  await requireHunter(hunterId, conventionId);
 
-  if (error) {
-    console.error("Supabase Query Error:", error);
-  }
-
-  return captures;
-}
-
-// Remove capture data
-export async function removeCaptures(conventionId) {
-  const { error } = await supabase
-    .from("captures")
-    .delete()
-    .eq("convention_id", conventionId);
-
-  if (error) {
-    console.error("Failed to delete captures:", error.message);
-  }
-  return error
-}
-
-/* Get the UID of a random fellow hunter */
-export async function getNewTarget(conventionId, hunterId, currentTargets) {
-  // TODO: Implement query that only considers records that are:
-  // * not already in the logged captures
-  // * not already in the target list of the current hunter
-  const captures = await getHunterCaptureIds(conventionId, hunterId)
-
-  if (captures.error) {
-    console.error(captures.error)
-    // Empty target but nonempty error indicates something went wrong on the backend side
-    return { newTarget: undefined, error: captures.error }
-  }
-
-  const forbiddenTargets = currentTargets.concat(captures.targets)
-
-  /* Select all hunters not equal to the requesting hunter */
-  const { data: candidateTargetIds, findError } = await supabase
+  const { data: hunter, error } = await supabase
     .from("players")
-    .select("app_uid")
+    .select("approved, reject_reason, invisible, targets")
     .eq("convention_id", conventionId)
-    .eq("invisible", false)
-    .eq("approved", approvalStatuses.APPROVED)
-    .notIn("app_uid", forbiddenTargets)
-    .neq("app_uid", hunterId);
-
-  if (findError) {
-    // Empty target but nonempty error indicates something went wrong on the backend side
-    return { newTarget: undefined, error: findError }
-  }
-
-  let candidates = candidateTargetIds ? candidateTargetIds : [];
-  let index = Math.floor(Math.random() * candidates.length)
-  let target = candidates[index];
-  // If there is a target, return it. Otherwise return empty with no error, indicating "No targets left"
-  return target ? { newTarget: target.app_uid, error: undefined } : { newTarget: undefined, error: undefined }
-}
-
-/* Get the hunters current target list */
-export async function getHunterTargetIds(conventionId, hunterId) {
-  return new Promise(async (resolve) => {
-    /* Select all hunters not equal to the requesting hunter */
-    let { data: hunterLine, error } = await supabase
-      .from("players")
-      .select("*")
-      .eq("convention_id", conventionId)
-      .eq("app_uid", hunterId)
-
-    if (hunterLine.length > 0) {
-      hunterLine = hunterLine[0]
-    }
-    resolve(targetListFromString(hunterLine?.targets))
-  })
-}
-
-/* Request a new target */
-export async function requestNewTargetAssignment(conventionId, hunterId) {
-  const reqId = Math.random().toString(36).substring(2, 9);
-  const errorStyle = "color: #ef4444; font-weight: bold; background: #450a0a; padding: 2px 6px; border-radius: 4px;";
-
-  let currentTargets = await getHunterTargetIds(conventionId, hunterId);
-
-  const targetCap = typeof NR_TARGETS !== "undefined" ? NR_TARGETS : 0;
-  if (currentTargets.length >= targetCap) {
-    return { newTarget: undefined, targets: currentTargets };
-  }
-
-  const { newTarget, error } = await getNewTarget(conventionId, hunterId, currentTargets);
-
-  if (!newTarget) {
-    return { newTarget: undefined, targets: currentTargets, error };
-  }
-
-  currentTargets.push(newTarget);
-  let targetListString = stringFromTargetList(currentTargets);
-
-  const updateStartTime = performance.now();
-
-  const { data, updateError } = await supabase
-    .from("players")
-    .update({ "targets": targetListString })
-    .eq("convention_id", conventionId)
-    .eq("app_uid", hunterId);
-
-  const updateDuration = (performance.now() - updateStartTime).toFixed(2);
-
-  if (updateError) {
-    console.error(`%c[requestNewTargetAssignment:${reqId}] DB Target String Update Failed (${updateDuration}ms):`, errorStyle, updateError);
-  }
-
-  const fullProfiles = await getTargetProfiles(conventionId, hunterId);
-
-  return { newTarget: newTarget, targets: fullProfiles, error: updateError };
-}
-
-export async function requestFreshTargetAssignment(conventionId, appUid) {
-  const errorStyle = "color: #ef4444; font-weight: bold; background: #450a0a; padding: 2px 6px; border-radius: 4px;";
-
-  // 1. Reset player target state
-  const { error: updateError } = await supabase
-    .from("players")
-    .update({ targets: "" })
-    .eq("convention_id", conventionId)
-    .eq("app_uid", appUid);
-
-  if (updateError) {
-    console.error("%c[API] Error resetting player targets in Supabase:", errorStyle, updateError);
-  }
-
-  // 2. Request targets until limit is reached or pool is exhausted
-  const targetLimit = typeof NR_TARGETS !== "undefined" ? NR_TARGETS : 3;
-  let rawTargets = [];
-
-  for (let i = 0; i < targetLimit; i++) {
-    const result = await requestNewTargetAssignment(conventionId, appUid);
-
-    // Capture target state if returned
-    if (Array.isArray(result?.targets)) {
-      rawTargets = result.targets;
-    }
-
-    // Stop early if no new target could be assigned and no network error occurred
-    if (!result?.newTarget && !result?.error) {
-      break;
-    }
-  }
-
-  // 3. Extract and sanitize target UUIDs
-  const targetIds = rawTargets
-    .map((t) => (typeof t === "object" && t !== null ? t.app_uid : t))
-    .filter(Boolean);
-
-  if (targetIds.length === 0) {
-    return [];
-  }
-
-  // 4. Fetch public target profile data via getTargetInformation
-  try {
-    const targetProfiles = await Promise.all(
-      targetIds.map((targetId) => getTargetInformation(targetId, conventionId))
-    );
-
-    return targetProfiles.filter(Boolean);
-  } catch (error) {
-    console.error("%c[API] Error fetching target profiles via getTargetInformation:", errorStyle, error);
-    return [];
-  }
-}
-
-/* Returns the player-visible data for the targets of a given hunter */
-export async function getTargetProfiles(conventionId, hunterId) {
-  const targetIds = await getHunterTargetIds(conventionId, hunterId);
-  let ret = (
-    await Promise.all(targetIds.map(async (id) => await getTargetInformation(id, conventionId, hunterId)))
-  ).filter(Boolean)
-  return ret;
-}
-
-// Internal base fetcher (not exported as a server action)
-async function fetchPlayerRecord(conventionId, playerId, selectFields = "*") {
-  const { data, error } = await supabase
-    .from("players")
-    .select(selectFields)
-    .eq("convention_id", conventionId)
-    .eq("app_uid", playerId)
+    .eq("app_uid", hunterId)
     .single();
 
-  if (error || !data) return null;
+  throwOnError(error, "Could not load the hunter's updates");
+
+  const { targets: savedTargets, ...status } = hunter;
+  const { targetIds, poolExhausted } = await replaceUnavailableTargets(
+    conventionId,
+    hunterId,
+    targetListFromString(savedTargets)
+  );
+  const isChanged = stringFromTargetList(targetIds) !== stringFromTargetList(knownTargetIds);
 
   return {
-    ...data,
-    photoUrl: `/c/${conventionId}/player/${data.app_uid}/photo`,
+    status,
+    poolExhausted,
+    targets: isChanged ? await getTargetProfiles(conventionId, hunterId) : null,
   };
 }
 
-// Returns only what a hunter is allowed to know about one of their targets —
-// never the full player row (no code, no contact, no invisible/approved
-// flags, no raw storage key). Photos are exposed as a stable link to
-// /c/[conventionId]/player/[playerUid]/photo, which resolves the actual
-// signed URL server-side, on demand, the first (and only) time it's
-// requested — we never call createSignedUrl ourselves here.
-// ----------------------------------------------------
-// PLAYER ACCESS (Public / Shielded)
-// ----------------------------------------------------
-export async function getTargetInformation(targetId, conventionId) {
-  // TODO: validate that (hunterId, targetId) is an active hunter/target pair
-  // for this convention before returning anything — right now any target ID
-  // is resolved unconditionally.
-  return fetchPlayerRecord(
-    conventionId,
-    targetId,
-    "app_uid, character, series, description, name"
-  );
+/* Fill the open slots in the hunter's target list. Never removes targets, so it needs no cooldown.
+   Returns the updated targets and how many were added */
+export async function fillTargetList(conventionId, hunterId) {
+  await requireHunter(hunterId, conventionId);
+
+  const [currentTargets, possibleTargets] = await Promise.all([
+    getHunterTargetIds(conventionId, hunterId),
+    loadPossibleTargets(conventionId, hunterId),
+  ]);
+  const newTargets = addNewTargets(currentTargets, possibleTargets);
+  const added = newTargets.length - currentTargets.length;
+
+  if (added > 0) {
+    await saveTargetIds(conventionId, hunterId, newTargets);
+  }
+
+  return { targets: await getTargetProfiles(conventionId, hunterId), added };
 }
 
-// ----------------------------------------------------
-// ADMIN ACCESS (Full Data)
-// ----------------------------------------------------
-export async function getAdminPlayerProfile(conventionId, playerId) {
-  // MUST verify admin session / permissions here before returning sensitive data
-  // e.g., await assertAdmin(conventionId);
+/* Replace the hunter's whole target list, at most once per cooldown.
+   Returns { ok: true, targets, lastRefresh }, { ok: false, error, lastRefresh } during the cooldown,
+   or { ok: false, poolExhausted: true } if there is nothing to refresh */
+export async function refreshTargets(conventionId, hunterId) {
+  await requireHunter(hunterId, conventionId);
 
-  return fetchPlayerRecord(conventionId, playerId, "*");
-}
+  // Check this first, so a pointless refresh doesn't start the cooldown
+  const [currentTargets, possibleTargets] = await Promise.all([
+    getHunterTargetIds(conventionId, hunterId),
+    loadPossibleTargets(conventionId, hunterId),
+  ]);
 
-export async function checkPlayerCode(conventionId, targetId, code) {
-  const { data: matches, error } = await supabase
+  if (isPoolExhausted(currentTargets, possibleTargets)) {
+    return { ok: false, poolExhausted: true };
+  }
+
+  const now = Date.now();
+  const lastRefresh = new Date(now).toISOString();
+  const cooldownStart = new Date(now - REFRESH_COOLDOWN_MILLISECONDS).toISOString();
+
+  // Check and start the cooldown in one query, so two requests at once can't both pass
+  const { data: refreshed, error } = await supabase
     .from("players")
-    .select("*")
+    .update({ last_refresh: lastRefresh })
     .eq("convention_id", conventionId)
-    .eq("app_uid", targetId)
-    .eq("code", code);
+    .eq("app_uid", hunterId)
+    .or(`last_refresh.is.null,last_refresh.lte."${cooldownStart}"`)
+    .select("app_uid");
 
-  const isValid = matches?.length > 0;
+  throwOnError(error, "Could not start the refresh");
 
-  return isValid;
-}
-
-async function getCurrentScore(conventionId, hunterId) {
-  return new Promise(async (resolve) => {
-    const { data } = await supabase
-      .from("players")
-      .select("score")
-      .eq("convention_id", conventionId)
-      .eq("app_uid", hunterId)
-      .single();
-    resolve(data?.score)
-  })
-}
-
-async function incrementScore(conventionId, hunterId, value) {
-  return new Promise(async (resolve) => {
-    const currentScore = await getCurrentScore(conventionId, hunterId);
-    const newScore = currentScore + value;
-    await supabase
-      .from("players")
-      .update({ "score": newScore })
-      .eq("convention_id", conventionId)
-      .eq("app_uid", hunterId);
-    resolve(newScore);
-  })
-
-}
-
-/* Given a target and its code, award the player with score and remove the target from the list, returning the updated target list */
-export async function performCapture(conventionId, hunterId, targetId) {
-  let currentTargets = await getHunterTargetIds(conventionId, hunterId);
-
-  // Track original position before filtering
-  const originalIndex = currentTargets.indexOf(targetId);
-
-  currentTargets = currentTargets.filter((id) => id != targetId);
-
-  let currentScore = await getCurrentScore(conventionId, hunterId);
-
-  let ret = {
-    targets: [],
-    score: currentScore,
-    error: undefined
-  };
-
-  // 1. Log the capture in the table
-  const insertError = await insertCapture(conventionId, hunterId, targetId);
-  if (insertError) {
-    console.error("Error inserting capture:", insertError);
-    ret.error = insertError;
-    return ret;
+  if (refreshed.length === 0) {
+    return refreshRefused(conventionId, hunterId);
   }
 
-  // 2. Automatically request a replacement target to fill the open slot back up to 5 (NR_TARGETS)
-  let replacementTargetId = undefined;
-  if (currentTargets.length < NR_TARGETS) {
-    const { newTarget, error: newTargetError } = await getNewTarget(conventionId, hunterId, currentTargets);
-    if (newTarget) {
-      replacementTargetId = newTarget;
-      currentTargets.push(newTarget);
-    }
+  try {
+    await saveTargetIds(conventionId, hunterId, addNewTargets([], possibleTargets));
+  } catch (err) {
+    // The old list is still in place, so let the hunter try again right away
+    await cancelCooldown(conventionId, hunterId);
+    throw err;
   }
 
-  // 3. Update Supabase with the new array of target IDs (length 5)
-  const { error: updateError } = await supabase
+  return { ok: true, targets: await getTargetProfiles(conventionId, hunterId), lastRefresh };
+}
+
+async function cancelCooldown(conventionId, hunterId) {
+  const { error } = await supabase
     .from("players")
-    .update({ "targets": stringFromTargetList(currentTargets) })
+    .update({ last_refresh: null })
     .eq("convention_id", conventionId)
     .eq("app_uid", hunterId);
 
-  if (updateError) {
-    console.error("Error updating player targets in DB:", updateError);
-    ret.error = updateError;
-    return ret;
+  if (error) {
+    console.error("Could not cancel the refresh cooldown:", error);
   }
-
-  // 4. Fetch updated profiles (now 5 targets) and increment score
-  const updatedProfiles = await getTargetProfiles(conventionId, hunterId);
-  ret.score = await incrementScore(conventionId, hunterId, CAPTURE_REWARD);
-  ret.targets = updatedProfiles; // Full array in DB order
-  ret.replacementTarget = updatedProfiles.find((t) => t?.app_uid === replacementTargetId);
-
-  return ret;
 }
 
-/* Given a hunter, target and a convention, insert a capture pair into the captures table */
-export async function insertCapture(conventionId, hunterId, targetId) {
-  const newRow = {
-    // Database fields
-    convention_id: conventionId,
-    hunter_id: hunterId,
-    target_id: targetId,
-    capture_time: new Date().toISOString(),
-    score: CAPTURE_REWARD
+async function refreshRefused(conventionId, hunterId) {
+  const { data: hunter, error } = await supabase
+    .from("players")
+    .select("last_refresh")
+    .eq("convention_id", conventionId)
+    .eq("app_uid", hunterId)
+    .maybeSingle();
+
+  if (error || !hunter?.last_refresh) {
+    console.error("[refreshTargets] Hunter not found:", error);
+    throw new Error("Could not refresh targets");
   }
 
-  const { error } = await supabase.from("captures").insert(newRow);
-  return error
+  return {
+    ok: false,
+    error: `You can only refresh once every ${REFRESH_COOLDOWN_MINUTES} minutes.`,
+    lastRefresh: hunter.last_refresh,
+  };
 }
 
-/* Get the hunters current target list */
-async function getHunterCaptureIds(conventionId, hunterId) {
-  return new Promise(async (resolve) => {
-    /* Select all hunters not equal to the requesting hunter */
-    const { data: captures, error } = await supabase
-      .from("captures")
-      .select("target_id")
-      .eq("convention_id", conventionId)
-      .eq("hunter_id", hunterId)
-    resolve({ targets: captures?.map((target) => target.target_id), error: error })
-  })
+// Postgres error code for a row that a unique index refuses
+const UNIQUE_VIOLATION = "23505";
+
+/* Check the target's code, log the capture, award its points and replace the target.
+   Returns the updated target list, or { wrongCode: true } if the code doesn't match.
+   A repeated capture gives no points and sets alreadyCaptured. */
+export async function performCapture(conventionId, hunterId, targetId, code) {
+  await requireHunter(hunterId, conventionId);
+
+  if (hunterId === targetId || !(await checkPlayerCode(conventionId, targetId, code))) {
+    return { wrongCode: true };
+  }
+
+  // 1. Log the capture. The unique index on captures refuses duplicates, also from a second tab or device
+  const insertError = await insertCapture(conventionId, hunterId, targetId);
+  const alreadyCaptured = insertError?.code === UNIQUE_VIOLATION;
+
+  if (insertError && !alreadyCaptured) {
+    console.error("[performCapture] Could not insert capture:", insertError);
+    return { error: insertError };
+  }
+
+  // 2. Award the points first: a retry is refused as a duplicate, so they can't be added later
+  const score = alreadyCaptured
+    ? await getCurrentScore(conventionId, hunterId)
+    : await incrementScore(conventionId, hunterId, CAPTURE_REWARD);
+
+  // 3. Replace the target. Also for a duplicate, in case this step failed the first time
+  await replaceCapturedTarget(conventionId, hunterId, targetId);
+
+  return {
+    alreadyCaptured,
+    score,
+    targets: await getTargetProfiles(conventionId, hunterId),
+  };
 }

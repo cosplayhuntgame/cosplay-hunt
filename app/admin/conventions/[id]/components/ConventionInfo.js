@@ -2,13 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { formatDateTime } from "@/lib/formatDateTime";
-import Avatar from "@/app/c/[conventionId]/player/[playerUid]/components/ui/Avatar";
-import { X } from "lucide-react";
-import { InputRow } from "@/lib/visual/InputRow";
-import ConfirmationModal from "@/lib/modals/ConfirmationModal";
+import { formatDateTime } from "@/lib/format/formatDateTime";
+import Avatar from "@/components/ui/Avatar";
+import { DeleteButton } from "@/components/ui/DeleteButton";
+import { LoadingDots } from "@/components/ui/LoadingDots";
+import { InputRow } from "@/components/ui/InputRow";
+import ConfirmationModal from "@/components/modals/ConfirmationModal";
 import { removeConventionLogo, updateConvention } from "@/app/actions/convention";
-import { FormSubmission } from "@/lib/data_transfer/FormSubmission";
+import { FormSubmission } from "@/lib/forms/FormSubmission";
+import { prepareLogoForUpload } from "@/lib/photos/prepareLogoForUpload";
 
 export function ConventionInfo({ convention }) {
     const [form, setForm] = useState({
@@ -24,6 +26,7 @@ export function ConventionInfo({ convention }) {
 
     const router = useRouter();
     const [saving, setSaving] = useState(false);
+    const [preparingLogo, setPreparingLogo] = useState(false);
     const [logoToDelete, setLogoToDelete] = useState(null);
     const [deleting, setDeleting] = useState(false);
     const [error, setError] = useState("");
@@ -38,9 +41,23 @@ export function ConventionInfo({ convention }) {
         setForm((prev) => ({ ...prev, [field]: value }));
     }
 
-    function handlePhotoChange(e) {
-        const file = e.target.files?.[0] ?? null;
-        updateForm("logo", file);
+    async function handlePhotoChange(e) {
+        const input = e.target;
+        const file = input.files?.[0] ?? null;
+        setError("");
+        updateForm("logo", null);
+
+        if (!file) return;
+
+        setPreparingLogo(true);
+        try {
+            updateForm("logo", await prepareLogoForUpload(file));
+        } catch (err) {
+            input.value = "";
+            setError(err?.message || "Invalid logo file.");
+        } finally {
+            setPreparingLogo(false);
+        }
     }
 
     async function handleSubmit(e) {
@@ -78,6 +95,9 @@ export function ConventionInfo({ convention }) {
 
         if (!res.ok) {
             setError(res.error);
+        } else if (form.logo instanceof File) {
+            // Show the new logo right away
+            setLogoVersion((prev) => prev + 1);
         }
     }
 
@@ -134,13 +154,13 @@ export function ConventionInfo({ convention }) {
                                 <input
                                     id="photo"
                                     type="file"
-                                    accept="image/*"
+                                    accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                                    disabled={preparingLogo}
                                     onChange={handlePhotoChange}
-                                    className="block w-full rounded-lg border border-parchment/10 bg-parchment/5 p-3 text-sm text-parchment/70 file:mr-4 file:rounded-md file:border-0 file:bg-parchment/10 file:px-4 file:py-2 file:text-sm file:text-parchment"
+                                    className="field-file"
                                 />
-                                <button
-                                    type="button"
-                                    aria-label={`Delete ${convention.name}`}
+                                <DeleteButton
+                                    label={`Delete the logo of ${convention.name}`}
                                     onClick={() => {
                                         if (convention?.logo_url == null || convention.logo_url.trim() === "") {
                                             return;
@@ -148,10 +168,7 @@ export function ConventionInfo({ convention }) {
                                         setError("");
                                         setLogoToDelete(convention);
                                     }}
-                                    className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-600/80 text-white transition hover:bg-red-600 active:scale-95"
-                                >
-                                    <X size={20} strokeWidth={3} />
-                                </button>
+                                />
                             </div>
                         </div>
                     </section>
@@ -172,24 +189,29 @@ export function ConventionInfo({ convention }) {
                     </section>
                 </div>
 
+                {/* While deleting the logo, the confirmation modal shows the error */}
+                {error && !logoToDelete && (
+                    <p role="alert" className="text-center text-sm text-flare">{error}</p>
+                )}
+
                 <div className="mt-10 mb-4 border-parchment/10 flex flex-wrap items-center justify-center gap-10">
                     <button
                         type="button"
                         onClick={() => console.log(`TODO: Implement remove all players functionality`)}
-                        className="px-4 py-2 text-sm rounded-xl font-medium transition-colors disabled:opacity-50 bg-red-600/80 hover:bg-red-600 text-white"
+                        className="btn-secondary"
                         disabled={saving}
                     >
                         Remove all players
                     </button>
 
-                    <button type="submit" className="btn-primary" disabled={saving}>
-                        Submit changes
+                    <button type="submit" className="btn-primary" disabled={saving || preparingLogo}>
+                        {saving ? <>Saving<LoadingDots /></> : preparingLogo ? <>Processing logo<LoadingDots /></> : "Submit changes"}
                     </button>
 
                     <button
                         type="button"
                         onClick={() => console.log(`TODO: Implement export data functionality`)}
-                        className="btn-secondary px-4 py-2 text-sm"
+                        className="btn-secondary"
                         disabled={saving}
                     >
                         Export data
@@ -205,11 +227,10 @@ export function ConventionInfo({ convention }) {
                 onConfirm={handleDeletePhoto}
                 title="Delete Logo?"
                 itemName={logoToDelete ? `the logo of ${logoToDelete.name}` : ""}
-                confirmLabel="Yes, delete"
-                loadingLabel="Deleting..."
+                confirmLabel="Delete"
+                loadingLabel="Deleting"
                 isLoading={deleting}
                 error={error}
-                variant="danger"
             />
         </>
     );

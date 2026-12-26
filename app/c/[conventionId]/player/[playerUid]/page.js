@@ -2,12 +2,12 @@
 
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { supabase } from "@/lib/supabaseServer";
-import { targetListFromString } from "@/lib/targetList";
-import { getTargetInformation, getTargetProfiles } from "@/app/actions/target";
-import { readHunterSession } from "@/lib/hunterSession";
-import HunterPage from "./hunterProfile";
-import HunterProfileClosed from "./hunterProfileClosed";
+import { supabase } from "@/lib/supabase/server";
+import { targetListFromString } from "@/lib/data/targetList";
+import { getTargetProfiles, replaceUnavailableTargets } from "@/lib/data/targets";
+import { readHunterSession } from "@/lib/auth/hunterSession";
+import HunterPage from "./components/HunterPage";
+import HunterProfileClosed from "./components/HunterProfileClosed";
 
 export default async function Page({ params }) {
   const { conventionId, playerUid } = await params;
@@ -19,8 +19,13 @@ export default async function Page({ params }) {
   const cookieStore = await cookies();
   const session = readHunterSession(cookieStore);
 
+  // Not logged in (anymore), e.g. after the nightly logout
+  if (!session) {
+    redirect("/");
+  }
+
   // The URL does not match the player's own cookie.
-  if (!session || session.uid !== playerUid || session.cid !== conventionId) {
+  if (session.uid !== playerUid || session.cid !== conventionId) {
     notFound();
   }
 
@@ -54,8 +59,14 @@ export default async function Page({ params }) {
     />
   }
 
+  const { targetIds, poolExhausted } = await replaceUnavailableTargets(
+    convention.id,
+    hunter.app_uid,
+    targetListFromString(hunter.targets)
+  );
+
   let targetProfiles = [];
-  if (hunter?.targets) {
+  if (targetIds.length > 0) {
     targetProfiles = await getTargetProfiles(convention.id, hunter.app_uid);
   }
 
@@ -63,5 +74,6 @@ export default async function Page({ params }) {
     hunter={hunter}
     convention={convention}
     targets={targetProfiles}
+    initialPoolExhausted={poolExhausted}
   />
 }

@@ -1,13 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { createPlayer } from "@/app/actions/player";
-import { MAX_PHOTO_BYTES, MAX_PHOTO_MB } from "@/lib/constants";
-import { Modal } from "@/lib/modals/Modal";
-import { FormSubmission } from "@/lib/data_transfer/FormSubmission";
-import { preparePhotoForUpload } from "@/lib/preparePhotoForUpload";
+import { Modal } from "@/components/modals/Modal";
+import { LoadingDots } from "@/components/ui/LoadingDots";
+import { Toggle } from "@/components/ui/Toggle";
+import { FormField } from "@/components/ui/FormField";
+import { FormSubmission } from "@/lib/forms/FormSubmission";
+import { preparePhotoForUpload } from "@/lib/photos/preparePhotoForUpload";
 
 export default function JoinModal({ convention, onClose }) {
+    const router = useRouter();
     const [error, setError] = useState("");
     const [saving, setSaving] = useState(false);
     const [preparingPhoto, setPreparingPhoto] = useState(false);
@@ -38,15 +42,6 @@ export default function JoinModal({ convention, onClose }) {
         try {
             const photoFile = await preparePhotoForUpload(rawFile);
 
-            if (photoFile.size > MAX_PHOTO_BYTES) {
-                e.target.value = "";
-                updateForm("photo", null);
-                setError(
-                    `Your photo is too large (${(photoFile.size / (1024 * 1024)).toFixed(1)} MB) and exceeds the maximum size (${MAX_PHOTO_MB} MB). Please upload a smaller photo.`
-                );
-                return;
-            }
-
             updateForm("photo", photoFile);
         } catch (err) {
             e.target.value = "";
@@ -67,14 +62,7 @@ export default function JoinModal({ convention, onClose }) {
         }
 
         if (!form.invisible && !form.photo) {
-            setError("Please upload a photo, or mark yourself as invisible.");
-            return;
-        }
-
-        if (!form.invisible && form.photo && form.photo.size > MAX_PHOTO_BYTES) {
-            setError(
-                `Your photo is too large (${(form.photo.size / (1024 * 1024)).toFixed(1)} MB) and exceeds the maximum size (${MAX_PHOTO_MB} MB). Please upload a smaller photo.`
-            );
+            setError("Please upload a photo, or hide yourself from other Hunters.");
             return;
         }
 
@@ -109,7 +97,9 @@ export default function JoinModal({ convention, onClose }) {
         }
 
         if (typeof res.result === "string") {
-            window.location.assign(res.result);
+            // Not window.location.assign: leaving the page here can cut off the
+            // server action's response and flash Next's error screen.
+            router.push(res.result);
             return;
         }
 
@@ -135,59 +125,47 @@ export default function JoinModal({ convention, onClose }) {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-5">
-                <div className="rounded-lg border border-parchment/10 p-4">
-                    <label htmlFor="invisible" className="flex cursor-pointer items-start gap-3">
-                        <input
+                <div className="rounded-sm border border-parchment/20 bg-ink-light p-4">
+                    <div className="flex items-center justify-between gap-4">
+                        <label htmlFor="invisible" className="cursor-pointer font-bold">
+                            Hide me from other Hunters
+                        </label>
+                        <Toggle
                             id="invisible"
-                            type="checkbox"
+                            aria-describedby="invisible-help"
                             checked={form.invisible}
                             onChange={(e) => {
                                 const checked = e.target.checked;
                                 updateForm("invisible", checked);
                                 if (checked) updateForm("photo", null);
                             }}
-                            className="mt-1 h-4 w-4"
                         />
-                        <span>
-                            <span className="block font-bold">Invisible</span>
-                            <span className="mt-1 block text-sm text-parchment/50">
-                                Hide my cosplay from the public hunt. If unchecked, you must provide a photo.
-                            </span>
-                        </span>
-                    </label>
+                    </div>
+                    <p id="invisible-help" className="mt-2 text-sm text-parchment/60">
+                        Turn this on if you don&rsquo;t want to be a target. Nobody will see your
+                        cosplay, and you don&rsquo;t need a photo. You can still hunt others.
+                    </p>
                 </div>
 
                 {!form.invisible && (
                     <>
                         <div className="grid gap-5 sm:grid-cols-2">
-                            <div>
-                                <label className="eyebrow mb-2 block" htmlFor="character">
-                                    Character
-                                </label>
-                                <input
-                                    id="character"
-                                    className="field-input"
-                                    type="text"
-                                    placeholder="Character name"
-                                    value={form.character}
-                                    onChange={(e) => updateForm("character", e.target.value)}
-                                    required
-                                />
-                            </div>
-                            <div>
-                                <label className="eyebrow mb-2 block" htmlFor="series">
-                                    Series
-                                </label>
-                                <input
-                                    id="series"
-                                    className="field-input"
-                                    type="text"
-                                    placeholder="Anime, game, movie, etc."
-                                    value={form.series}
-                                    onChange={(e) => updateForm("series", e.target.value)}
-                                    required
-                                />
-                            </div>
+                            <FormField
+                                id="character"
+                                label="Character"
+                                placeholder="Character name"
+                                value={form.character}
+                                onChange={(value) => updateForm("character", value)}
+                                required
+                            />
+                            <FormField
+                                id="series"
+                                label="Series"
+                                placeholder="Anime, game, movie, etc."
+                                value={form.series}
+                                onChange={(value) => updateForm("series", value)}
+                                required
+                            />
                         </div>
 
                         <div>
@@ -201,7 +179,7 @@ export default function JoinModal({ convention, onClose }) {
                                 disabled={saving || preparingPhoto}
                                 onChange={handlePhotoChange}
                                 required
-                                className="block w-full rounded-lg border border-parchment/10 bg-parchment/5 p-3 text-sm text-parchment/70 file:mr-4 file:rounded-md file:border-0 file:bg-parchment/10 file:px-4 file:py-2 file:text-sm file:text-parchment disabled:opacity-50"
+                                className="field-file"
                             />
                             <p className="mt-2 text-xs text-parchment/40">
                                 This photo will be shown to other players hunting for your character.
@@ -210,34 +188,22 @@ export default function JoinModal({ convention, onClose }) {
                     </>
                 )}
 
-                <div>
-                    <label className="eyebrow mb-2 block" htmlFor="participant-name">
-                        Nickname
-                    </label>
-                    <input
-                        id="participant-name"
-                        className="field-input"
-                        type="text"
-                        placeholder="Name on leaderboard"
-                        value={form.name}
-                        onChange={(e) => updateForm("name", e.target.value)}
-                        required
-                    />
-                </div>
+                <FormField
+                    id="participant-name"
+                    label="Nickname"
+                    placeholder="Name on leaderboard"
+                    value={form.name}
+                    onChange={(value) => updateForm("name", value)}
+                    required
+                />
 
-                <div>
-                    <label className="eyebrow mb-2 block" htmlFor="participant-contact">
-                        Socials
-                    </label>
-                    <input
-                        id="participant-contact"
-                        className="field-input"
-                        type="text"
-                        placeholder="Instagram, Discord, TikTok, E-mail, etc."
-                        value={form.contact}
-                        onChange={(e) => updateForm("contact", e.target.value)}
-                    />
-                </div>
+                <FormField
+                    id="participant-contact"
+                    label="Socials"
+                    placeholder="Instagram, Discord, TikTok, E-mail, etc."
+                    value={form.contact}
+                    onChange={(value) => updateForm("contact", value)}
+                />
 
                 <div>
                     <label className="eyebrow mb-2 block" htmlFor="description">
@@ -264,7 +230,7 @@ export default function JoinModal({ convention, onClose }) {
                         className="btn-primary disabled:opacity-50"
                         disabled={saving || preparingPhoto}
                     >
-                        {saving ? "Joining…" : preparingPhoto ? "Processing photo…" : "Join The Game"}
+                        {saving ? <>Joining<LoadingDots /></> : preparingPhoto ? <>Processing photo<LoadingDots /></> : "Join The Game"}
                     </button>
                 </div>
             </form>

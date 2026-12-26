@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { X } from "lucide-react";
-import { formatNumberDate } from "@/lib/formatDateTime";
+import { formatNumberDate } from "@/lib/format/formatDateTime";
 import { removeConvention } from "@/app/actions/convention";
-import ConfirmationModal from "@/lib/modals/ConfirmationModal";
+import { DeleteButton } from "@/components/ui/DeleteButton";
+import ConfirmationModal from "@/components/modals/ConfirmationModal";
 
 export default function ConventionList({ conventions, fetching, onConventionDeleted }) {
     const [conventionToDelete, setConventionToDelete] = useState(null);
@@ -64,14 +64,10 @@ export default function ConventionList({ conventions, fetching, onConventionDele
                         </Link>
 
                         <div className="flex items-center pr-4">
-                            <button
-                                type="button"
+                            <DeleteButton
+                                label={`Delete ${c.name}`}
                                 onClick={() => setConventionToDelete(c)}
-                                aria-label={`Delete ${c.name}`}
-                                className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-600/80 text-white transition hover:bg-red-600 active:scale-95"
-                            >
-                                <X size={20} strokeWidth={3} />
-                            </button>
+                            />
                         </div>
                     </li>
                 ))}
@@ -85,11 +81,10 @@ export default function ConventionList({ conventions, fetching, onConventionDele
                     onConfirm={handleDeleteConfirm}
                     title="Delete Convention?"
                     itemName={conventionToDelete?.name}
-                    confirmLabel="Yes, delete"
-                    loadingLabel="Deleting..."
+                    confirmLabel="Delete"
+                    loadingLabel="Deleting"
                     isLoading={deleting}
                     error={error}
-                    variant="danger"
                 />
             )}
         </section>

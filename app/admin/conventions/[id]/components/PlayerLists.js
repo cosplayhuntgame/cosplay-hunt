@@ -2,30 +2,78 @@
 
 import { useState } from "react";
 import { approvalStatusLabels } from "@/lib/constants";
-import { formatDateTime } from "@/lib/formatDateTime";
-import { Modal } from "@/lib/modals/Modal";
-import { TargetInfoContent } from "@/app/c/[conventionId]/player/[playerUid]/components/modals/TargetInfoModal";
+import { formatDateTime } from "@/lib/format/formatDateTime";
+import { getVersionedPhotoUrl } from "@/lib/photos/photoUrls";
+import { TargetInfoContent } from "@/components/hunters/TargetInfoModal";
 
 // Helper to construct full target object with computed photo URL
 function normalizeTarget(item) {
-  const photoUrl =
-    item.convention_id && item.app_uid
-      ? `/c/${item.convention_id}/player/${item.app_uid}/photo`
-      : item.photoUrl || null;
-
   return {
     ...item,
-    photoUrl,
+    photoUrl: getVersionedPhotoUrl(item),
   };
 }
 
-export function SubmissionList({ submissions }) {
+// Clickable list of players that opens the admin details of the selected player.
+// Use renderDetails to show more about each player behind their name.
+// Pass onPlayerRemoved to let the admin remove the selected player.
+function PlayerList({
+  players,
+  emptyMessage,
+  renderDetails,
+  closeOnAction = false,
+  onPlayerRemoved,
+}) {
   const [selectedTarget, setSelectedTarget] = useState(null);
 
-  if (submissions.length === 0) {
-    return <p className="text-sm text-parchment/50">No cosplay entries logged yet.</p>;
+  if (players.length === 0) {
+    return <p className="text-sm text-parchment/50">{emptyMessage}</p>;
   }
 
+  return (
+    <>
+      <ul className="card-shell max-h-96 space-y-2 overflow-y-auto bg-parchment/5">
+        {players.map((player) => (
+          <li
+            key={player.id}
+            onClick={() => setSelectedTarget(normalizeTarget(player))}
+            className="flex cursor-pointer justify-between border-b border-parchment/10 pb-2 text-sm transition-colors hover:bg-parchment/5 last:border-0"
+          >
+            <span>
+              <strong>{player.name}</strong>{" "}
+              <span className="text-parchment/60">
+                {!player.invisible ? ` as ${player.character}` : " (Invisible)"}
+              </span>{" "}
+              {renderDetails?.(player)}
+            </span>
+            <span className="font-mono text-[10px] text-parchment/30">
+              Created at {formatDateTime(player.created_at)}
+            </span>
+          </li>
+        ))}
+      </ul>
+
+      {/* Target Info Modal */}
+      {selectedTarget && (
+        <TargetInfoContent
+          target={selectedTarget}
+          onClose={() => setSelectedTarget(null)}
+          isAdmin={true}
+          closeOnAction={closeOnAction}
+          onRemoved={
+            onPlayerRemoved &&
+            ((playerUid) => {
+              setSelectedTarget(null);
+              onPlayerRemoved(playerUid);
+            })
+          }
+        />
+      )}
+    </>
+  );
+}
+
+export function SubmissionList({ submissions, onPlayerRemoved }) {
   const getStatusBadgeClass = (status) => {
     switch (status) {
       case "APPROVED":
@@ -39,85 +87,32 @@ export function SubmissionList({ submissions }) {
   };
 
   return (
-    <>
-      <ul className="card-shell max-h-96 space-y-2 overflow-y-auto bg-parchment/5">
-        {submissions.map((s) => (
-          <li
-            key={s.id}
-            onClick={() => setSelectedTarget(normalizeTarget(s))}
-            className="flex cursor-pointer justify-between border-b border-parchment/10 pb-2 text-sm transition-colors hover:bg-parchment/5 last:border-0"
+    <PlayerList
+      players={submissions}
+      emptyMessage="No cosplay entries logged yet."
+      onPlayerRemoved={onPlayerRemoved}
+      renderDetails={(player) => (
+        <>
+          <span className="text-parchment/60">[score: {player.score}]</span>{" "}
+          <span
+            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${getStatusBadgeClass(
+              approvalStatusLabels[player.approved]
+            )}`}
           >
-            <span>
-              <strong>{s.name}</strong>{" "}
-              <span className="text-parchment/60">
-                {!s.invisible ? ` as ${s.character}` : " (Invisible)"}
-              </span>{" "}
-              <span className="text-parchment/60">[score: {s.score}]</span>{" "}
-              <span
-                className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${getStatusBadgeClass(
-                  approvalStatusLabels[s.approved]
-                )}`}
-              >
-                {approvalStatusLabels[s.approved] || s.approved || "Pending"}
-              </span>
-            </span>
-            <span className="font-mono text-[10px] text-parchment/30">
-              Created at {formatDateTime(s.created_at)}
-            </span>
-          </li>
-        ))}
-      </ul>
-
-      {/* Target Info Modal */}
-      {selectedTarget && (
-        <TargetInfoContent
-          target={selectedTarget}
-          onClose={() => setSelectedTarget(null)}
-          isAdmin={true}
-        />
+            {approvalStatusLabels[player.approved] || player.approved || "Pending"}
+          </span>
+        </>
       )}
-    </>
+    />
   );
 }
 
 export function ApprovalList({ submissions }) {
-  const [selectedTarget, setSelectedTarget] = useState(null);
-
-  if (submissions.length === 0) {
-    return <p className="text-sm text-parchment/50">No hunters need to be approved.</p>;
-  }
-
   return (
-    <>
-      <ul className="card-shell max-h-96 space-y-2 overflow-y-auto bg-parchment/5">
-        {submissions.map((s) => (
-          <li
-            key={s.id}
-            onClick={() => setSelectedTarget(normalizeTarget(s))}
-            className="flex cursor-pointer justify-between border-b border-parchment/10 pb-2 text-sm transition-colors hover:bg-parchment/5 last:border-0"
-          >
-            <span>
-              <strong>{s.name}</strong>{" "}
-              <span className="text-parchment/60">
-                {!s.invisible ? ` as ${s.character}` : " (Invisible)"}
-              </span>{" "}
-            </span>
-            <span className="font-mono text-[10px] text-parchment/30">
-              Created at {formatDateTime(s.created_at)}
-            </span>
-          </li>
-        ))}
-      </ul>
-
-      {/* Target Info Modal */}
-      {selectedTarget && (
-        <TargetInfoContent
-          target={selectedTarget}
-          onClose={() => setSelectedTarget(null)}
-          isAdmin={true}
-          closeOnAction={true}
-        />
-      )}
-    </>
+    <PlayerList
+      players={submissions}
+      emptyMessage="No hunters need to be approved."
+      closeOnAction={true}
+    />
   );
 }

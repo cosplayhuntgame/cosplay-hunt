@@ -1,38 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { X } from "lucide-react";
-import { Modal } from "@/lib/modals/Modal";
-import ConfirmationModal from "@/lib/modals/ConfirmationModal";
-import { FormSubmission } from "@/lib/data_transfer/FormSubmission";
-import { updatePlayer, updatePlayerApproval } from "@/app/actions/player";
-import { InputRow } from "@/lib/visual/InputRow";
-import Avatar from "../ui/Avatar";
-import { PhotoModal } from "./PhotoModal";
+import { CenteredModal } from "@/components/modals/CenteredModal";
+import ConfirmationModal from "@/components/modals/ConfirmationModal";
+import { LoadingDots } from "@/components/ui/LoadingDots";
+import { FormSubmission } from "@/lib/forms/FormSubmission";
+import { updatePlayer } from "@/app/actions/player";
+import { DeleteButton } from "@/components/ui/DeleteButton";
+import { InputRow } from "@/components/ui/InputRow";
+import Avatar from "@/components/ui/Avatar";
+import { ErrorBubble } from "@/components/ui/ErrorBubble";
 import { DeleteHunterPhotoModal } from "./DeleteHunterPhotoModal";
 import { approvalStatuses } from "@/lib/constants";
-import { preparePhotoForUpload } from "@/lib/preparePhotoForUpload";
-
-function withCacheBust(url, version) {
-    if (!url || url.startsWith("blob:") || url.startsWith("data:")) {
-        return url;
-    }
-    const separator = url.includes("?") ? "&" : "?";
-    return `${url}${separator}v=${version}`;
-}
-
-function stripCacheBust(url) {
-    if (!url || url.startsWith("blob:") || url.startsWith("data:")) {
-        return url;
-    }
-    return url
-        .replace(/([?&])v=\d+(&|$)/, (_, prefix, suffix) => {
-            if (prefix === "?" && suffix === "&") return "?";
-            if (prefix === "&") return suffix;
-            return "";
-        })
-        .replace(/\?$/, "");
-}
+import { isNonEmptyFile } from "@/lib/forms/formFields";
+import { stripCacheBust, withCacheBust } from "@/lib/photos/photoUrls";
+import { preparePhotoForUpload } from "@/lib/photos/preparePhotoForUpload";
 
 export function EditProfileModal({
     hunter,
@@ -48,7 +30,6 @@ export function EditProfileModal({
         forceVisible ? false : Boolean(hunter?.invisible)
     );
     const [activeNotice, setActiveNotice] = useState(noticeMessage);
-    const [showPhotoModal, setShowPhotoModal] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [showUpdateConfirm, setShowUpdateConfirm] = useState(false);
     const [pendingForm, setPendingForm] = useState(null);
@@ -61,8 +42,11 @@ export function EditProfileModal({
 
     useEffect(() => {
         setCurrentHunter(hunter);
+    }, [hunter]);
+
+    useEffect(() => {
         setIsInvisible(forceVisible ? false : Boolean(hunter?.invisible));
-    }, [hunter, forceVisible]);
+    }, [hunter?.invisible, forceVisible]);
 
     useEffect(() => {
         setActiveNotice(noticeMessage);
@@ -157,53 +141,34 @@ export function EditProfileModal({
         }
 
         const playerUid = currentHunter?.app_uid ?? hunter?.app_uid;
-        const uploadedFile = formData.get("photo");
-        const hasUploadedFile = uploadedFile instanceof File && uploadedFile.size > 0;
+        const hasUploadedFile = isNonEmptyFile(formData.get("photo"));
 
         const res = await FormSubmission({
             action: updatePlayer,
             extraArgs: [playerUid],
             formData,
             onSuccess: async (updatedPlayer) => {
-                let approvalData = null;
-
-                if (playerUid) {
-                    const res = await updatePlayerApproval(
-                        playerUid,
-                        approvalStatuses.PENDING
-                    );
-                    approvalData = res?.[0] ?? null;
-                }
-
+                // updatePlayer also puts the profile back to pending
                 const nextInvisible =
-                    typeof approvalData?.invisible === "boolean"
-                        ? approvalData.invisible
-                        : typeof updatedPlayer?.invisible === "boolean"
-                            ? updatedPlayer.invisible
-                            : formData.get("invisible") === "on";
+                    typeof updatedPlayer?.invisible === "boolean"
+                        ? updatedPlayer.invisible
+                        : formData.get("invisible") === "on";
 
                 const nextApproved =
-                    approvalData?.approved ??
-                    updatedPlayer?.approved ??
-                    approvalStatuses.PENDING;
+                    updatedPlayer?.approved ?? approvalStatuses.PENDING;
 
-                const nextRejectReason =
-                    approvalData && "reject_reason" in approvalData
-                        ? approvalData.reject_reason
-                        : null;
+                const nextRejectReason = updatedPlayer?.reject_reason ?? null;
 
                 const nextHunter = updatedPlayer
                     ? {
                         ...currentHunter,
                         ...updatedPlayer,
-                        ...approvalData,
                         approved: nextApproved,
                         reject_reason: nextRejectReason,
                         invisible: nextInvisible,
                     }
                     : {
                         ...currentHunter,
-                        ...(approvalData || {}),
                         name: formData.get("name") ?? currentHunter?.name,
                         contact: formData.get("contact") ?? currentHunter?.contact,
                         description: formData.get("description") ?? currentHunter?.description,
@@ -259,14 +224,13 @@ export function EditProfileModal({
     }
 
     return (
-        <Modal
+        <CenteredModal
             labelledBy="profile-edit-title"
             onClose={() => {
                 onClose?.();
             }}
-            backdropClassName="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
-            panelClassName="relative max-h-[86vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-parchment/10 bg-ink-light px-6 py-5"
-            handleClassName=""
+            backdropClassName="z-[70] bg-black/70"
+            panelClassName="max-w-2xl px-6 py-5"
         >
             <h2 id="profile-edit-title" className="font-display text-2xl text-parchment mb-2">
                 Edit Profile
@@ -285,30 +249,11 @@ export function EditProfileModal({
                 <div className="grid w-full min-h-0 grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
                     <section className="flex min-h-0 min-w-0 h-full w-full flex-col items-center justify-between gap-4 p-1 text-center">
                         <div className="flex min-h-0 w-full flex-1 items-center justify-center">
-                            {hasPhoto ? (
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setShowPhotoModal(true);
-                                    }}
-                                    className="group flex w-full flex-col items-center gap-1.5 rounded-2xl transition-transform active:scale-95 focus:outline-none focus:ring-2 focus:ring-parchment/50"
-                                >
-                                    <Avatar
-                                        src={selectedPhotoUrl}
-                                        name={avatarName}
-                                        className="w-full aspect-square cursor-pointer rounded-2xl text-lg transition-opacity group-hover:opacity-90"
-                                    />
-                                    <span className="font-body text-xs text-parchment/60 group-hover:text-parchment/85">
-                                        Click to expand photo
-                                    </span>
-                                </button>
-                            ) : (
-                                <Avatar
-                                    src={null}
-                                    name={avatarName}
-                                    className="w-full aspect-square rounded-2xl text-lg"
-                                />
-                            )}
+                            <Avatar
+                                src={selectedPhotoUrl}
+                                name={avatarName}
+                                className="w-full aspect-square rounded-2xl text-lg"
+                            />
                         </div>
 
                         <div className="w-full shrink-0 text-left">
@@ -323,18 +268,14 @@ export function EditProfileModal({
                                     accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                                     disabled={saving || preparingPhoto}
                                     onChange={handlePhotoChange}
-                                    className="block w-full rounded-lg border border-parchment/10 bg-parchment/5 p-2 text-sm text-parchment/70 file:mr-3 file:rounded-md file:border-0 file:bg-parchment/10 file:px-3 file:py-1.5 file:text-sm file:text-parchment disabled:opacity-50"
+                                    className="field-file"
                                     required={!isInvisible && !selectedPhotoUrl}
                                 />
-                                <button
-                                    type="button"
-                                    aria-label="Delete photo"
+                                <DeleteButton
+                                    label="Delete photo"
                                     disabled={!selectedPhotoUrl || saving}
                                     onClick={handleRemovePhotoClick}
-                                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-600/80 text-white transition hover:bg-red-600 active:scale-95 disabled:opacity-40"
-                                >
-                                    <X size={20} strokeWidth={3} />
-                                </button>
+                                />
                             </div>
                         </div>
                     </section>
@@ -391,19 +332,22 @@ export function EditProfileModal({
                     </section>
                 </div>
 
+                {/* While confirming, the confirmation modal shows the error */}
+                {!showUpdateConfirm && <ErrorBubble message={error} className="mt-4" />}
+
                 <div className="mt-8 mb-2 flex flex-wrap items-center justify-center gap-4">
                     <button
                         type="button"
                         onClick={() => {
                             onClose?.();
                         }}
-                        className="btn-secondary px-4 py-2 text-sm"
+                        className="btn-secondary"
                         disabled={saving}
                     >
                         Cancel
                     </button>
-                    <button type="submit" className="btn-primary px-5 py-2.5 text-sm" disabled={saving}>
-                        {saving ? "Saving..." : "Submit changes"}
+                    <button type="submit" className="btn-primary" disabled={saving || preparingPhoto}>
+                        {saving ? <>Saving<LoadingDots /></> : preparingPhoto ? <>Processing photo<LoadingDots /></> : "Submit changes"}
                     </button>
                 </div>
             </form>
@@ -419,23 +363,10 @@ export function EditProfileModal({
                 onConfirm={handleSubmit}
                 title="Confirm Profile Changes"
                 description="Are you sure that you want to change your profile data? Your profile will have to be reapproved by staff."
-                confirmLabel="Yes, I understand"
-                loadingLabel="Saving..."
-                variant="primary"
+                confirmLabel="Save"
+                loadingLabel="Saving"
                 isLoading={saving}
                 error={error}
-            />
-
-            {/* Full Photo Modal */}
-            <PhotoModal
-                open={showPhotoModal}
-                hunterUid={currentHunter?.app_uid}
-                photoUrl={selectedPhotoUrl}
-                characterName={currentHunter?.character}
-                onClose={() => {
-                    setShowPhotoModal(false);
-                }}
-                onPhotoDeleted={handlePhotoDeleted}
             />
 
             {/* Delete Photo Confirmation Modal */}
@@ -447,6 +378,6 @@ export function EditProfileModal({
                 }}
                 onDeleted={handlePhotoDeleted}
             />
-        </Modal>
+        </CenteredModal>
     );
 }

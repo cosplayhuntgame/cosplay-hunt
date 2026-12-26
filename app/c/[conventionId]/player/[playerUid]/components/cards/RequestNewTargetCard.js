@@ -2,59 +2,26 @@
 
 import { useState } from "react";
 import { Loader2, Plus } from "lucide-react";
-import { NR_TARGETS } from "@/lib/constants";
-import { requestNewTargetAssignment } from "@/app/actions/target";
+import { fillTargetList } from "@/app/actions/target";
+import { LoadingDots } from "@/components/ui/LoadingDots";
 
-export function RequestNewTargetCard({ conventionId, hunterId, currentTargetCount = 0, onNewTargets, onNoCharFound }) {
+export function RequestNewTargetCard({ conventionId, hunterId, onNewTargets, onNoCharFound }) {
   const [status, setStatus] = useState("idle"); // idle | loading | error
 
   async function requestNewTargets() {
     setStatus("loading");
     try {
-      const maxTargets = typeof NR_TARGETS !== "undefined" ? NR_TARGETS : 3;
-      let availableSlots = maxTargets - currentTargetCount;
+      const { targets, added } = await fillTargetList(conventionId, hunterId);
+      setStatus("idle");
 
-      if (availableSlots <= 0) {
-        onNoCharFound(true);
-        setStatus("idle");
-        return;
-      }
-
-      let latestTargets = [];
-      let addedAny = false;
-
-      // Request as many new targets as possible to fill remaining slots
-      while (availableSlots > 0) {
-        const { newTarget, targets, error } = await requestNewTargetAssignment(
-          conventionId,
-          hunterId
-        );
-
-        if (error) {
-          setStatus("error");
-          return;
-        }
-
-        if (newTarget) {
-          addedAny = true;
-          latestTargets = targets;
-          availableSlots--;
-        } else {
-          // No more eligible targets available in pool
-          break;
-        }
-      }
-
-      if (addedAny) {
-        onNewTargets(latestTargets);
+      if (added > 0) {
+        onNewTargets(targets);
       } else {
         onNoCharFound(true);
       }
     } catch (e) {
       console.error("[RequestNewTargetCard] Error requesting target assignments:", e);
       setStatus("error");
-    } finally {
-      setStatus("idle");
     }
   }
 
@@ -85,7 +52,7 @@ export function RequestNewTargetCard({ conventionId, hunterId, currentTargetCoun
         </div>
 
         <span className="mt-4 font-mono text-xs uppercase tracking-wider text-parchment/60 group-hover:text-parchment">
-          {isLoading ? "Fetching targets..." : "Request new targets"}
+          {isLoading ? <>Fetching targets<LoadingDots /></> : "Request new targets"}
         </span>
       </button>
 
@@ -93,9 +60,15 @@ export function RequestNewTargetCard({ conventionId, hunterId, currentTargetCoun
         <h3 className="font-display text-xl leading-none tracking-wide text-parchment">
           Request new targets
         </h3>
-        <p className="mt-1 font-body text-xs text-parchment/60">
-          Fill all open target slots with available cosplayers
-        </p>
+        {status === "error" ? (
+          <p role="alert" className="mt-1 font-body text-xs text-flare">
+            Something went wrong, please try again.
+          </p>
+        ) : (
+          <p className="mt-1 font-body text-xs text-parchment/60">
+            Fill all open target slots with available cosplayers
+          </p>
+        )}
       </div>
 
       <button
@@ -107,7 +80,7 @@ export function RequestNewTargetCard({ conventionId, hunterId, currentTargetCoun
         {isLoading ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" />
-            Requesting…
+            <span>Requesting<LoadingDots /></span>
           </>
         ) : (
           <>

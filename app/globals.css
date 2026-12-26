@@ -20,15 +20,20 @@
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center rounded-sm bg-flare px-5 py-2.5 font-mono text-sm uppercase tracking-wider text-ink font-bold transition-transform hover:-translate-y-0.5 hover:bg-flare/90 active:translate-y-0 disabled:opacity-40 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center rounded-sm border border-transparent bg-flare px-5 py-2.5 font-mono text-sm uppercase tracking-wider text-ink font-bold transition-transform hover:-translate-y-0.5 hover:bg-flare/90 active:translate-y-0 disabled:opacity-40 disabled:pointer-events-none;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center rounded-sm border border-parchment/30 px-5 py-2.5 font-mono text-sm uppercase tracking-wider text-parchment transition-colors hover:border-flare hover:text-flare;
+    @apply inline-flex items-center justify-center rounded-sm border border-parchment/30 px-5 py-2.5 font-mono text-sm uppercase tracking-wider text-parchment transition-colors hover:border-flare hover:text-flare disabled:opacity-40 disabled:pointer-events-none;
   }
 
   .field-input {
     @apply w-full rounded-sm border border-parchment/20 bg-ink-light px-4 py-2.5 font-body text-parchment placeholder:text-parchment/40 focus:border-flare focus:outline-none focus:ring-1 focus:ring-flare;
+  }
+
+  /* File input that looks like .field-input, and is just as tall */
+  .field-file {
+    @apply block w-full min-w-0 rounded-sm border border-parchment/20 bg-ink-light p-1.5 font-body text-sm text-parchment/70 file:mr-3 file:cursor-pointer file:rounded-sm file:border-0 file:bg-parchment/10 file:px-4 file:py-1.5 file:font-body file:text-sm file:text-parchment hover:file:bg-parchment/20 focus:border-flare focus:outline-none focus:ring-1 focus:ring-flare disabled:opacity-50;
   }
 
   .card-shell {
@@ -43,6 +48,45 @@
   .stamp-mark {
     @apply rotate-[-8deg] rounded-sm border-4 border-flare px-3 py-1 font-display text-lg font-bold uppercase tracking-wider text-flare;
     text-shadow: 0 0 1px rgba(255, 107, 53, 0.5);
+  }
+}
+
+/* Loading dots: no dots, then one, two and three */
+.loading-dots {
+  /* JetBrains Mono merges "..." into one glyph, so in Firefox all dots appeared at once */
+  font-variant-ligatures: none;
+}
+
+.loading-dots > :nth-child(1) {
+  animation: loading-dot-1 0.4s step-end infinite;
+}
+
+.loading-dots > :nth-child(2) {
+  animation: loading-dot-2 0.4s step-end infinite;
+}
+
+.loading-dots > :nth-child(3) {
+  animation: loading-dot-3 0.4s step-end infinite;
+}
+
+@keyframes loading-dot-1 {
+  0% { opacity: 0; }
+  25%, 100% { opacity: 1; }
+}
+
+@keyframes loading-dot-2 {
+  0% { opacity: 0; }
+  50%, 100% { opacity: 1; }
+}
+
+@keyframes loading-dot-3 {
+  0% { opacity: 0; }
+  75%, 100% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-dots > * {
+    animation: none !important;
   }
 }
 

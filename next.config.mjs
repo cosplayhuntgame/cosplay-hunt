@@ -10,10 +10,10 @@ const nextConfig = {
   },
   experimental: {
     serverActions: {
-      bodySizeLimit: '50mb', // adjust to whatever max photo size you want to allow
+      bodySizeLimit: '4.5mb', // same as Vercel's own limit. Keep MAX_PHOTO_MB (lib/constants.js) below it
     },
   },
-  allowedDevOrigins: ['192.168.1.214'],
+  allowedDevOrigins: ['192.168.*.*'],
 };
 
 export default nextConfig;

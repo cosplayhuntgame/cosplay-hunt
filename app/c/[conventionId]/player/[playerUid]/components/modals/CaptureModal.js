@@ -1,11 +1,24 @@
 "use client";
 
-import { useState } from "react";
-import { CircleAlert, CircleCheck, Camera, Check } from "lucide-react";
-import { Eyebrow } from "../ui/Eyebrow";
-import { CodeDigitsInput } from "../../CodeDigitsInput";
-import { Modal } from "@/lib/modals/Modal";
-import { checkPlayerCode } from "@/app/actions/target";
+import { useRef, useState } from "react";
+import { CircleAlert, CircleCheck } from "lucide-react";
+import { CaptureButton } from "@/components/hunters/CaptureButton";
+import { Eyebrow } from "@/components/ui/Eyebrow";
+import { CodeDigitsInput } from "../CodeDigitsInput";
+import { Modal } from "@/components/modals/Modal";
+
+// On phones this modal sits at the top of the screen, so the keyboard doesn't
+// cover the code input, the messages or the Capture button.
+const BACKDROP_CLASS =
+    "fixed inset-0 z-[60] flex items-start justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center sm:p-4";
+const PANEL_CLASS =
+    "relative max-h-[86dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-parchment/10 bg-ink-light px-5 py-5";
+
+const ERROR_MESSAGES = {
+    wrong: "That code doesn't match. Double-check and try again.",
+    duplicate: "You already captured this Hunter.",
+    failed: "Something went wrong, please try again.",
+};
 
 export function CaptureModal({
     open = true,
@@ -13,49 +26,67 @@ export function CaptureModal({
     hunter,
     target,
     onClose,
-    onSuccess,
+    onCapture,
 }) {
     if (!open || !target) return null;
 
     return (
-        <Modal labelledBy="capture-title" onClose={onClose}>
+        <Modal
+            labelledBy="capture-title"
+            onClose={onClose}
+            backdropClassName={BACKDROP_CLASS}
+            panelClassName={PANEL_CLASS}
+            handleClassName=""
+        >
             <CaptureContent
                 conventionId={conventionId}
                 hunter={hunter}
                 target={target}
                 onClose={onClose}
-                onSuccess={onSuccess}
+                onCapture={onCapture}
             />
         </Modal>
     );
 }
 
-export function CaptureContent({ conventionId, hunter, target, onClose, onSuccess }) {
+export function CaptureContent({ conventionId, hunter, target, onClose, onCapture }) {
     const [code, setCode] = useState("");
-    const [status, setStatus] = useState("idle"); // idle | checking | success | error
+    const [status, setStatus] = useState("idle"); // idle | checking | success | wrong | duplicate | failed
+    const firstInputRef = useRef(null);
 
     async function handleSubmit() {
         if (code.length !== 4 || status === "checking" || status === "success") return;
 
         setStatus("checking");
-        const correct = await checkPlayerCode(conventionId, target.app_uid, code);
-        if (correct) {
-            setStatus("success");
-            onSuccess(conventionId, hunter.app_uid, target.app_uid);
-            setTimeout(() => {
-                onClose();
-            }, 900);
-        } else {
-            setStatus("error");
+
+        let result;
+        try {
+            // Wait until the capture is saved before reporting success
+            result = await onCapture(conventionId, hunter.app_uid, target.app_uid, code);
+        } catch (err) {
+            // Keep the code, so the Hunter can submit it again right away
+            console.error("[CaptureModal] Capture failed:", err);
+            setStatus("failed");
+            return;
+        }
+
+        setStatus(result);
+        if (result === "success") {
+            setTimeout(onClose, 900);
+        } else if (result === "wrong") {
+            setCode("");
+            firstInputRef.current?.focus();
         }
     }
 
     const isCaptured = status === "success";
-    const isDisabled = code.length !== 4 || status === "checking";
+    const isDisabled = code.length !== 4;
+    const errorMessage = ERROR_MESSAGES[status];
 
     return (
         <div className="relative pt-1">
-            <Eyebrow>Log a capture</Eyebrow>
+            {/* The offset lines it up with the larger letters below */}
+            <Eyebrow color="text-flare" className="pl-0.5">Log a capture</Eyebrow>
             <h2 id="capture-title" className="mb-2 mt-0.5 pr-9 font-display text-3xl text-parchment">
                 {target.character}
             </h2>
@@ -68,16 +99,17 @@ export function CaptureContent({ conventionId, hunter, target, onClose, onSucces
                 value={code}
                 onChange={(v) => {
                     setCode(v);
-                    if (status === "error") setStatus("idle");
+                    if (errorMessage) setStatus("idle");
                 }}
                 onSubmit={handleSubmit}
-                disabled={status === "checking" || status === "success"}
+                locked={status === "checking" || status === "success"}
+                firstInputRef={firstInputRef}
                 autoFocus
             />
 
-            {status === "error" && (
-                <p className="mt-1 flex items-center justify-center gap-1.5 font-body text-[13px] text-flare">
-                    <CircleAlert size={15} /> That code doesn't match. Double-check and try again.
+            {errorMessage && (
+                <p role="alert" className="mt-1 flex items-center justify-center gap-1.5 font-body text-[13px] text-flare">
+                    <CircleAlert size={15} /> {errorMessage}
                 </p>
             )}
             {status === "success" && (
@@ -89,45 +121,12 @@ export function CaptureContent({ conventionId, hunter, target, onClose, onSucces
             <CaptureButton
                 captured={isCaptured}
                 disabled={isDisabled}
+                loading={status === "checking"}
                 onClick={handleSubmit}
+                // Keep focus in the code input, so the keyboard stays open
+                onMouseDown={(e) => e.preventDefault()}
                 className="mt-5"
             />
         </div>
-    );
-}
-
-export function CaptureButton({
-    captured,
-    onClick,
-    disabled = false,
-    className = "",
-    label = "Capture",
-    capturedLabel = "Logged",
-}) {
-    const isCaptured = Boolean(captured);
-    const isDisabled = isCaptured || disabled;
-
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            disabled={isDisabled}
-            className={`flex w-full items-center justify-center gap-2 rounded-xl py-3 font-body text-[14.5px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-light ${isCaptured
-                    ? "cursor-default border border-sage/40 bg-sage/10 text-sage opacity-90"
-                    : "cursor-pointer bg-flare text-ink hover:bg-flare-dim active:scale-[0.98] focus-visible:ring-flare/50 disabled:cursor-default disabled:opacity-45"
-                } ${className}`}
-        >
-            {isCaptured ? (
-                <>
-                    <Check size={17} strokeWidth={2.25} />
-                    <span>{capturedLabel}</span>
-                </>
-            ) : (
-                <>
-                    <Camera size={17} strokeWidth={2.25} />
-                    <span>{label}</span>
-                </>
-            )}
-        </button>
     );
 }

@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabaseClient";
+import { supabase } from "@/lib/supabase/client";
+import { LoadingDots } from "@/components/ui/LoadingDots";
+import { FormField } from "@/components/ui/FormField";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -33,33 +35,27 @@ export default function AdminLoginPage() {
       <h1 className="mb-8 text-3xl font-bold">Sign in</h1>
 
       <form onSubmit={handleSubmit} className="card-shell space-y-4">
-        <div>
-          <label className="eyebrow mb-2 block" htmlFor="email">Email</label>
-          <input
-            id="email"
-            type="email"
-            className="field-input"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-        </div>
-        <div>
-          <label className="eyebrow mb-2 block" htmlFor="password">Password</label>
-          <input
-            id="password"
-            type="password"
-            className="field-input"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </div>
+        <FormField
+          id="email"
+          label="Email"
+          type="email"
+          value={email}
+          onChange={setEmail}
+          required
+        />
+        <FormField
+          id="password"
+          label="Password"
+          type="password"
+          value={password}
+          onChange={setPassword}
+          required
+        />
 
         {error && <p className="text-sm text-flare">{error}</p>}
 
         <button className="btn-primary w-full" type="submit" disabled={loading}>
-          {loading ? "Signing in…" : "Sign in"}
+          {loading ? <>Signing in<LoadingDots /></> : "Sign in"}
         </button>
       </form>
 

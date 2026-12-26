@@ -1,21 +1,33 @@
 "use server";
 
 import { randomUUID } from "crypto";
-import { supabase } from "@/lib/supabaseServer";
-import { requestFreshTargetAssignment } from "./target";
-import { landPlayer } from "../components/util/landPlayer";
-import { generateSeededRecoveryCode } from "@/lib/seededGeneration";
-import { approvalStatuses, MAX_PHOTO_BYTES, MAX_PHOTO_MB } from "@/lib/constants";
-import { detectPhotoFormat } from "@/lib/photoFormat";
-import { UserFacingError, toActionFailure } from "@/lib/userFacingError";
+import { supabase } from "@/lib/supabase/server";
+import { fillTargetList } from "@/app/actions/target";
+import { landPlayer } from "@/lib/auth/landPlayer";
+import { generateSeededRecoveryCode } from "@/lib/auth/recoveryCode";
+import { requireAdmin } from "@/lib/auth/requireAdmin";
+import { requireHunter } from "@/lib/auth/requireHunter";
+import { approvalStatuses } from "@/lib/constants";
+import { createPlayerPhoto, deletePhotoFromStorage } from "@/lib/data/playerPhotos";
+import { loadPlayerFromUid, updatePlayerRow } from "@/lib/data/players";
+import { logDbError, throwOnError } from "@/lib/errors/dbErrors";
+import { UserFacingError, toActionFailure } from "@/lib/errors/userFacingError";
+import { getTrimmedString, isNonEmptyFile } from "@/lib/forms/formFields";
 
 function parseBooleanField(value) {
     return value === "true" || value === "on" || value === true;
 }
 
-function getTrimmedString(formData, key) {
-    const val = formData.get(key);
-    return typeof val === "string" ? val.trim() : "";
+// The profile fields that a player fills in, both when joining and when editing
+function readPlayerFields(formData) {
+    return {
+        name: getTrimmedString(formData, "name"),
+        contact: getTrimmedString(formData, "contact"),
+        description: getTrimmedString(formData, "description"),
+        invisible: parseBooleanField(formData.get("invisible")),
+        character: getTrimmedString(formData, "character"),
+        series: getTrimmedString(formData, "series"),
+    };
 }
 
 // Save player data
@@ -29,15 +41,11 @@ export async function createPlayer(conventionId, formData) {
 }
 
 async function savePlayer(conventionId, formData) {
-    const name = getTrimmedString(formData, "name");
-    const contact = getTrimmedString(formData, "contact");
-    const description = getTrimmedString(formData, "description");
-    const invisible = parseBooleanField(formData.get("invisible"));
-    const character = getTrimmedString(formData, "character");
-    const series = getTrimmedString(formData, "series");
+    const playerFields = readPlayerFields(formData);
+    const { name, invisible, character, series } = playerFields;
     const photo = formData.get("photo");
 
-    const hasPhoto = photo instanceof File && photo.size > 0;
+    const hasPhoto = isNonEmptyFile(photo);
 
     if (!name) {
         console.error("%c[createPlayer] Validation Failed: 'name' is missing");
@@ -63,12 +71,7 @@ async function savePlayer(conventionId, formData) {
         code: String(Math.ceil(Math.random() * 9999)).padStart(4, "0"),
         targets: "",
         created_at: new Date().toISOString(),
-        name,
-        contact,
-        character,
-        series,
-        description,
-        invisible,
+        ...playerFields,
         image_url: photoPath,
         recovery_code: recoveryCode,
         reject_reason: null,
@@ -91,67 +94,48 @@ async function savePlayer(conventionId, formData) {
         throw new UserFacingError("Could not create your player.");
     }
 
-    await requestFreshTargetAssignment(conventionId, appUid);
-    return await landPlayer(conventionId, appUid);
+    // Log in before picking targets, as only the player can fill their own list
+    const playerPage = await landPlayer(conventionId, appUid);
+
+    try {
+        await fillTargetList(conventionId, appUid);
+    } catch (err) {
+        // The player exists already, and can request targets on their own page
+        console.error("[createPlayer] Could not assign the first targets:", err);
+    }
+
+    return playerPage;
 }
 
-export async function createPlayerPhoto(playerUid, photo) {
-    try {
-        if (!playerUid || typeof playerUid !== "string") {
-            throw new Error("Player UID is required.");
-        }
+// Log in with a recovery code
+// Returns the player's page URL, or { ok: false, error } for expected failures
+export async function recoverPlayer(conventionId, recoveryCode) {
+    const { data: player, error } = await supabase
+        .from("players")
+        .select("app_uid")
+        .eq("convention_id", conventionId)
+        .eq("recovery_code", recoveryCode)
+        .maybeSingle();
 
-        if (!(photo instanceof File) || photo.size === 0) {
-            return null;
-        }
-
-        if (photo.size > MAX_PHOTO_BYTES) {
-            throw new UserFacingError(`Your photo exceeds the maximum size (${MAX_PHOTO_MB} MB).`);
-        }
-
-        const arrayBuffer = await photo.arrayBuffer();
-        const buffer = Buffer.from(arrayBuffer);
-
-        const format = detectPhotoFormat(buffer);
-
-        if (!format) {
-            throw new UserFacingError("This photo could not be read. Please try another one.");
-        }
-
-        // Normalize path and MIME type server-side instead of trusting client inputs
-        const photoPath = `${playerUid}.${format.extension}`;
-
-        const { data: uploadData, error: uploadError } = await supabase.storage
-            .from("hunter-photos")
-            .upload(photoPath, buffer, {
-                contentType: format.contentType,
-                cacheControl: "3600",
-                upsert: true,
-            });
-
-        if (uploadError) {
-            console.error("❌ [createPlayerPhoto] Photo Upload Failed:", uploadError);
-            throw new UserFacingError("Could not upload photo.");
-        }
-
-        return photoPath;
-    } catch (err) {
-        console.error(
-            "❌ [createPlayerPhoto] Failed:",
-            err
-        );
-        throw err;
+    if (error) {
+        logDbError("[recoverPlayer] Could not check the recovery code", error);
+        return { ok: false, error: "Something went wrong. Please try again." };
     }
+    if (!player) {
+        return { ok: false, error: "Invalid recovery code." };
+    }
+
+    return await landPlayer(conventionId, player.app_uid);
 }
 
 // Update player data
-export async function updatePlayerPhoto(playerUid, photo) {
+async function updatePlayerPhoto(playerUid, photo) {
     try {
         if (!playerUid) {
             throw new Error("Player UID is required.");
         }
 
-        if (!(photo instanceof File) || photo.size === 0) {
+        if (!isNonEmptyFile(photo)) {
             return null;
         }
 
@@ -166,11 +150,9 @@ export async function updatePlayerPhoto(playerUid, photo) {
         const newPhotoPath = await createPlayerPhoto(playerUid, photo);
         const pathChanged = newPhotoPath !== oldPhotoPath;
 
-        const { data: updatedRows, error: updateError } = await supabase
-            .from("players")
-            .update({ image_url: newPhotoPath })
-            .eq("app_uid", playerUid)
-            .select();
+        const { data: updatedRows, error: updateError } = await updatePlayerRow(playerUid, {
+            image_url: newPhotoPath,
+        });
 
         if (updateError) {
             console.error(`❌ [updatePlayerPhoto] DB Update Failed:`, updateError);
@@ -203,12 +185,10 @@ export async function updatePlayer(playerUid, formData) {
             throw new Error("Player UID is required.");
         }
 
-        const name = getTrimmedString(formData, "name");
-        const invisible = parseBooleanField(formData.get("invisible"));
-        const character = getTrimmedString(formData, "character");
-        const series = getTrimmedString(formData, "series");
-        const contact = getTrimmedString(formData, "contact");
-        const description = getTrimmedString(formData, "description");
+        await requireHunter(playerUid);
+
+        const playerFields = readPlayerFields(formData);
+        const { name, invisible, character, series } = playerFields;
         const photo = formData.get("photo");
 
         if (!name) {
@@ -221,7 +201,7 @@ export async function updatePlayer(playerUid, formData) {
             throw new Error(`Player not found: ${playerUid}`);
         }
 
-        const hasNewPhoto = photo instanceof File && photo.size > 0;
+        const hasNewPhoto = isNonEmptyFile(photo);
         const willHavePhoto = hasNewPhoto || Boolean(currentPlayer.image_url);
 
         if (!invisible && (!willHavePhoto || !character || !series)) {
@@ -229,13 +209,9 @@ export async function updatePlayer(playerUid, formData) {
         }
 
         const updates = {
-            name,
-            invisible,
-            character,
-            series,
-            contact,
-            description,
+            ...playerFields,
             approved: approvalStatuses.PENDING,
+            reject_reason: null,
         };
 
         if (hasNewPhoto) {
@@ -245,19 +221,10 @@ export async function updatePlayer(playerUid, formData) {
             }
         }
 
-        const { data, error } = await supabase
-            .from("players")
-            .update(updates)
-            .eq("app_uid", playerUid)
-            .select();
+        const { data, error } = await updatePlayerRow(playerUid, updates);
 
         if (error) {
-            console.error(`❌ [updatePlayer] DB Update Failed:`, {
-                code: error.code,
-                message: error.message,
-                details: error.details,
-                hint: error.hint,
-            });
+            logDbError("[updatePlayer] DB Update Failed", error);
             throw new UserFacingError("Could not update player.");
         }
 
@@ -272,22 +239,9 @@ export async function updatePlayer(playerUid, formData) {
     }
 }
 
-export async function updatePlayerLastRefresh(playerUid, status) {
-    const { data, error } = await supabase
-        .from("players")
-        .update({ last_refresh: status })
-        .eq("app_uid", playerUid)
-        .select();
-
-    if (error) {
-        console.error("%c[DB] Supabase update failed:", "color: #ef4444; font-weight: bold;", error);
-        throw new Error(error.message);
-    }
-
-    return data;
-}
-
 export async function updatePlayerApproval(playerUid, status) {
+    await requireAdmin();
+
     const updates = { approved: status };
 
     if (
@@ -297,17 +251,15 @@ export async function updatePlayerApproval(playerUid, status) {
         updates.reject_reason = null;
     }
 
-    const { data, error } = await supabase
-        .from("players")
-        .update(updates)
-        .eq("app_uid", playerUid)
-        .select();
+    const { data, error } = await updatePlayerRow(playerUid, updates);
 
     if (error) throw new Error(error.message);
     return data;
 }
 
 export async function updatePlayerRejection(playerUid, message) {
+    await requireAdmin();
+
     const { data, error } = await supabase
         .from("players")
         .update({ reject_reason: message })
@@ -320,19 +272,12 @@ export async function updatePlayerRejection(playerUid, message) {
 
 export async function updatePlayerVisibility(playerUid, status) {
     try {
-        const { data, error } = await supabase
-            .from("players")
-            .update({ invisible: status })
-            .eq("app_uid", playerUid)
-            .select();
+        await requireHunter(playerUid);
+
+        const { data, error } = await updatePlayerRow(playerUid, { invisible: status });
 
         if (error) {
-            console.error(`❌ [updatePlayerVisibility] DB update failed:`, {
-                code: error.code,
-                message: error.message,
-                details: error.details,
-                hint: error.hint,
-            });
+            logDbError("[updatePlayerVisibility] DB update failed", error);
             throw new Error(error.message);
         }
 
@@ -342,41 +287,10 @@ export async function updatePlayerVisibility(playerUid, status) {
 }
 
 // Remove player data
-export async function removePlayerPhotoFromPath(imagePath) {
-    try {
-        if (!imagePath) {
-            return { data: null, storageError: null };
-        }
-
-        const storageError = await deletePhotoFromStorage(imagePath);
-        const { data, error: updateError } = await supabase
-            .from("players")
-            .update({ image_url: null })
-            .eq("image_url", imagePath)
-            .select();
-
-        if (updateError) {
-            console.error(`❌ [removePlayerPhotoFromPath] DB update failed:`, {
-                code: updateError.code,
-                message: updateError.message,
-                details: updateError.details,
-                hint: updateError.hint,
-            });
-            throw new Error(updateError.message);
-        }
-
-        return { data, storageError };
-    } catch (err) {
-        console.error(
-            `❌ [removePlayerPhotoFromPath] Unhandled error:`,
-            err
-        );
-        throw err;
-    }
-}
-
 export async function removePlayerPhotoFromUid(playerUid) {
     try {
+        await requireHunter(playerUid);
+
         // 1. Load player record
         const player = await loadPlayerFromUid(playerUid);
         const imagePath = player?.image_url;
@@ -385,20 +299,12 @@ export async function removePlayerPhotoFromUid(playerUid) {
         const storageError = await deletePhotoFromStorage(imagePath);
 
         // 3. Clear image_url in Supabase DB
-        const { data, error: updateError } = await supabase
-            .from("players")
-            .update({ image_url: null })
-            .eq("app_uid", playerUid)
-            .select()
-            .single();
+        const { data, error: updateError } = await updatePlayerRow(playerUid, {
+            image_url: null,
+        }).single();
 
         if (updateError) {
-            console.error(`❌ [removePlayerPhotoFromUid] DB update failed:`, {
-                code: updateError.code,
-                message: updateError.message,
-                details: updateError.details,
-                hint: updateError.hint,
-            });
+            logDbError("[removePlayerPhotoFromUid] DB update failed", updateError);
             throw new Error(updateError.message);
         }
 
@@ -409,133 +315,65 @@ export async function removePlayerPhotoFromUid(playerUid) {
     }
 }
 
-async function deletePhotoFromStorage(imagePath) {
+// Remove a single Hunter, with their photo and every capture they were involved in.
+// Returns { ok: false, error } for expected failures
+export async function removeHunter(playerUid) {
+    await requireAdmin();
+
     try {
-        if (!imagePath) {
-            return null;
+        const { data: player, error: loadError } = await supabase
+            .from("players")
+            .select("image_url")
+            .eq("app_uid", playerUid)
+            .maybeSingle();
+
+        throwOnError(loadError, "Could not load the hunter to remove");
+
+        // Already removed, for example by another Admin
+        if (!player) return { ok: true };
+
+        // Photo first: once the row is gone, nothing points to a photo that failed to delete
+        const storageError = await deletePhotoFromStorage(player.image_url);
+        if (storageError) {
+            throw new UserFacingError("Could not delete this Hunter's photo. Please try again.");
         }
 
-        const { data, error } = await supabase.storage
-            .from("hunter-photos")
-            .remove([imagePath]);
-
-        if (error) {
-            console.error(`❌ [deletePhotoFromStorage] Failed to delete photo from storage:`, error.message);
-            return error;
-        }
-
-        return null;
-    } finally {
-    }
-}
-
-export async function removePlayers(conventionId) {
-    try {
-        // 1. loadPlayers returns an array directly
-        const players = await loadPlayers(conventionId);
-
-        if (Array.isArray(players) && players.length > 0) {
-            const photoPromises = players
-                .map((p) => p.image_url)
-                .filter(Boolean)
-                .map((photoPath) => removePlayerPhotoFromPath(photoPath));
-
-            await Promise.all(photoPromises);
-        }
-
-        // 2. Delete player rows from database
+        // The database deletes their captures along with the row, both as hunter and as
+        // target (on delete cascade). Target lists of others are repaired when they are loaded
         const { error: deleteError } = await supabase
             .from("players")
             .delete()
-            .eq("convention_id", conventionId);
+            .eq("app_uid", playerUid);
 
         if (deleteError) {
-            console.error("Failed to delete players:", deleteError.message);
+            logDbError("[removeHunter] Could not delete the hunter", deleteError);
+            throw new UserFacingError("Could not remove this Hunter. Please try again.");
         }
 
-        return deleteError;
+        return { ok: true };
     } catch (err) {
-        console.error("Error occurred in removePlayers:", err);
-        return err;
+        return toActionFailure(err);
     }
 }
 
-// Load player data
-export async function loadPlayers(conventionId) {
+// Load all players of a convention, newest first, with only the fields that the
+// admin page shows. Returns null when loading failed.
+export async function loadAdminPlayers(conventionId) {
+    await requireAdmin();
+
     const { data: players, error } = await supabase
         .from("players")
-        .select("*")
-        .eq("convention_id", conventionId);
+        .select(
+            `id, convention_id, app_uid, name, contact, code, character, series, description,
+            image_url, invisible, score, approved, reject_reason, recovery_code, created_at`
+        )
+        .eq("convention_id", conventionId)
+        .order("created_at", { ascending: false });
 
     if (error) {
-        console.error("Supabase Query Error:", error);
+        logDbError("[loadAdminPlayers] Could not load players", error);
+        return null;
     }
 
     return players;
-}
-
-export async function loadPlayerFromUid(playerUid) {
-    const isArray = Array.isArray(playerUid);
-
-    if (!playerUid || (isArray && playerUid.length === 0)) {
-        return isArray ? [] : null;
-    }
-
-    let query = supabase.from("players").select("*");
-
-    query = isArray
-        ? query.in("app_uid", playerUid)
-        : query.eq("app_uid", playerUid);
-
-    const { data: players, error } = await query;
-
-    if (error) {
-        console.error("❌ [loadPlayerFromUid] Supabase Query Error:", {
-            code: error.code,
-            message: error.message,
-            details: error.details,
-            hint: error.hint,
-        });
-        return isArray ? [] : null;
-    }
-
-    return isArray ? (players ?? []) : (players?.[0] ?? null);
-}
-
-// Load player UID from recovery code
-export async function loadPlayerFromRecovery(recoveryCode) {
-    const { data: player, error } = await supabase
-        .from("players")
-        .select("app_uid")
-        .eq("recovery_code", recoveryCode)
-        .single();
-
-    if (error || !player?.app_uid) {
-        console.error("Supabase Query Error:", error);
-        throw new Error("Invalid recovery code.");
-    }
-
-    return player.app_uid;
-}
-
-export async function loadPlayerFromPhoto(photoPath) {
-    const { data: player, error } = await supabase
-        .from("players")
-        .select("app_uid")
-        .eq("image_url", photoPath)
-        .single();
-
-    if (error) {
-        console.error("Supabase Query Error:", error);
-    }
-
-    return player.app_uid;
-}
-
-export async function loadPlayerLists(conventionId) {
-    return await Promise.all([
-        supabase.from("players").select("*").eq("convention_id", conventionId).eq("approved", approvalStatuses.PENDING).order("created_at", { ascending: false }),
-        supabase.from("players").select("*").eq("convention_id", conventionId).order("invisible", { ascending: true }).order("created_at", { ascending: false }),
-        supabase.from("players").select("*").eq("convention_id", conventionId).eq("approved", approvalStatuses.APPROVED).order("score", { ascending: false }),
-    ]);
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import ConfirmationModal from "@/lib/modals/ConfirmationModal";
+import ConfirmationModal from "@/components/modals/ConfirmationModal";
 import { updatePlayerVisibility, removePlayerPhotoFromUid } from "@/app/actions/player";
 
 export function DeleteHunterPhotoModal({
@@ -45,10 +45,9 @@ export function DeleteHunterPhotoModal({
             onConfirm={handleDeletePhoto}
             title="Delete your photo?"
             description="Are you sure you want to delete your photo? If you do so, you will be put in invisible mode."
-            confirmLabel="Yes, delete it"
-            cancelLabel="No, keep photo"
+            confirmLabel="Delete"
+            loadingLabel="Deleting"
             isLoading={isDeleting}
-            variant="danger"
         />
     );
 }
