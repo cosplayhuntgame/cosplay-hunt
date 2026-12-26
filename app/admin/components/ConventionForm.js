@@ -133,7 +133,7 @@ export default function ConventionForm({ onConventionCreated }) {
                         accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                         disabled={preparingLogo}
                         onChange={handlePhotoChange}
-                        className="block w-full rounded-lg border border-parchment/10 bg-parchment/5 p-3 text-sm text-parchment/70 file:mr-4 file:rounded-md file:border-0 file:bg-parchment/10 file:px-4 file:py-2 file:text-sm file:text-parchment"
+                        className="field-file"
                     />
                 </div>
 

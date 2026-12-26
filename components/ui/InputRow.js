@@ -1,3 +1,5 @@
+import { Toggle } from "@/components/ui/Toggle";
+
 export function InputRow({
   label,
   value,
@@ -27,10 +29,9 @@ export function InputRow({
             required={required}
           />
         ) : isCheckbox ? (
-          <input
+          <Toggle
             name={name}
-            type="checkbox"
-            className="h-4 w-4 cursor-pointer rounded border-parchment/20 bg-parchment/5 accent-flare"
+            aria-label={label}
             checked={Boolean(value)}
             required={required}
             onChange={onChange ?? (() => { })}

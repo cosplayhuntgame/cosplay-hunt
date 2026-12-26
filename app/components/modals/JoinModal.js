@@ -178,7 +178,7 @@ export default function JoinModal({ convention, onClose }) {
                                 disabled={saving || preparingPhoto}
                                 onChange={handlePhotoChange}
                                 required
-                                className="block w-full rounded-lg border border-parchment/10 bg-parchment/5 p-3 text-sm text-parchment/70 file:mr-4 file:rounded-md file:border-0 file:bg-parchment/10 file:px-4 file:py-2 file:text-sm file:text-parchment disabled:opacity-50"
+                                className="field-file"
                             />
                             <p className="mt-2 text-xs text-parchment/40">
                                 This photo will be shown to other players hunting for your character.

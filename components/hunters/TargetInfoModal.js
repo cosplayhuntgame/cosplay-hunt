@@ -129,13 +129,13 @@ export function TargetInfoContent({
                         )}
                     </div>
 
-                    <Eyebrow>{target.series || "Unknown series"}</Eyebrow>
                     <h2
                         id="target-info-title"
-                        className="mb-1 mt-0.5 font-display text-4xl text-parchment"
+                        className="font-display text-4xl text-parchment"
                     >
                         {target.character || "Unidentified Cosplayer"}
                     </h2>
+                    <Eyebrow className="mb-3 mt-1">{target.series || "Unknown series"}</Eyebrow>
 
                     {isAdmin && isRejected && (
                         <ErrorBubble
@@ -156,7 +156,7 @@ export function TargetInfoContent({
                     {/* ---------------------------------------------------- */}
                     {isAdmin ? (
                         <div className="mt-4 border-t border-parchment/10 pt-2">
-                            <Eyebrow className="mb-1 text-flare">Admin Details</Eyebrow>
+                            <Eyebrow color="text-flare" className="mb-1">Admin Details</Eyebrow>
                             <dl className="divide-y divide-parchment/10">
                                 <DetailRow label="Player Name" value={target.name || "—"} />
                                 <DetailRow label="Code" value={formatPlayerCode(target.code)} />

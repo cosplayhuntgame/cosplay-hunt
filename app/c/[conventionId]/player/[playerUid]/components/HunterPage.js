@@ -254,7 +254,7 @@ export default function HunterPage({ convention, hunter, targets, initialPoolExh
         onOpenProfile={() => setProfileOpen(true)}
       />
 
-      <main className="pb-1 pt-4.5">
+      <main className="pb-6 pt-5">
         <ul
           role="list"
           className="m-0 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-4 pb-2.5 pt-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -297,7 +297,7 @@ export default function HunterPage({ convention, hunter, targets, initialPoolExh
             }
           }}
           disabled={isRefreshDisabled}
-          className={`flex w-[70%] mx-auto items-center justify-center gap-3 rounded-xl border py-3 font-body text-[14.5px] font-semibold transition-all ${isRefreshDisabled
+          className={`mt-6 flex w-[70%] mx-auto items-center justify-center gap-3 rounded-sm border py-3 font-body text-[14.5px] font-semibold transition-all ${isRefreshDisabled
             ? "border-subtle/30 bg-ink/50 text-parchment/40 cursor-not-allowed opacity-60"
             : "border-subtle bg-ink text-subtle hover:bg-subtle/10 cursor-pointer"
             }`}
@@ -349,9 +349,7 @@ export default function HunterPage({ convention, hunter, targets, initialPoolExh
         isLoading={isRefreshing}
         title="Refresh entire pool?"
         description={`Are you sure you want to refresh your entire pool? You can only do this once every ${REFRESH_COOLDOWN_MINUTES} minutes!`}
-        cancelLabel="No, I want to keep hunting my current list!"
-        confirmLabel="Yes, I understand"
-        variant="danger"
+        confirmLabel="Refresh"
       />
     </div>
   );
