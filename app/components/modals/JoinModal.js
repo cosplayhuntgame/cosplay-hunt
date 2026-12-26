@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createPlayer } from "@/app/actions/player";
 import { Modal } from "@/components/modals/Modal";
 import { LoadingDots } from "@/components/ui/LoadingDots";
+import { Toggle } from "@/components/ui/Toggle";
 import { FormField } from "@/components/ui/FormField";
 import { FormSubmission } from "@/lib/forms/FormSubmission";
 import { preparePhotoForUpload } from "@/lib/photos/preparePhotoForUpload";
@@ -61,7 +62,7 @@ export default function JoinModal({ convention, onClose }) {
         }
 
         if (!form.invisible && !form.photo) {
-            setError("Please upload a photo, or mark yourself as invisible.");
+            setError("Please upload a photo, or hide yourself from other Hunters.");
             return;
         }
 
@@ -124,26 +125,26 @@ export default function JoinModal({ convention, onClose }) {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-5">
-                <div className="rounded-lg border border-parchment/10 p-4">
-                    <label htmlFor="invisible" className="flex cursor-pointer items-start gap-3">
-                        <input
+                <div className="rounded-sm border border-parchment/20 bg-ink-light p-4">
+                    <div className="flex items-center justify-between gap-4">
+                        <label htmlFor="invisible" className="cursor-pointer font-bold">
+                            Hide me from other Hunters
+                        </label>
+                        <Toggle
                             id="invisible"
-                            type="checkbox"
+                            aria-describedby="invisible-help"
                             checked={form.invisible}
                             onChange={(e) => {
                                 const checked = e.target.checked;
                                 updateForm("invisible", checked);
                                 if (checked) updateForm("photo", null);
                             }}
-                            className="mt-1 h-4 w-4"
                         />
-                        <span>
-                            <span className="block font-bold">Invisible</span>
-                            <span className="mt-1 block text-sm text-parchment/50">
-                                Hide my cosplay from the public hunt. If unchecked, you must provide a photo.
-                            </span>
-                        </span>
-                    </label>
+                    </div>
+                    <p id="invisible-help" className="mt-2 text-sm text-parchment/60">
+                        Turn this on if you don&rsquo;t want to be a target. Nobody will see your
+                        cosplay, and you don&rsquo;t need a photo. You can still hunt others.
+                    </p>
                 </div>
 
                 {!form.invisible && (
