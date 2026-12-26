@@ -43,8 +43,11 @@ export function EditProfileModal({
 
     useEffect(() => {
         setCurrentHunter(hunter);
+    }, [hunter]);
+
+    useEffect(() => {
         setIsInvisible(forceVisible ? false : Boolean(hunter?.invisible));
-    }, [hunter, forceVisible]);
+    }, [hunter?.invisible, forceVisible]);
 
     useEffect(() => {
         setActiveNotice(noticeMessage);
