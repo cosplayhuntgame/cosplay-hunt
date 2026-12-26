@@ -13,11 +13,44 @@ import {
   addNewTargets,
   getHunterTargetIds,
   getTargetProfiles,
+  isPoolExhausted,
   loadPossibleTargets,
   replaceCapturedTarget,
+  replaceUnavailableTargets,
   saveTargetIds,
 } from "@/lib/data/targets";
+import { stringFromTargetList, targetListFromString } from "@/lib/data/targetList";
 import { throwOnError } from "@/lib/errors/dbErrors";
+
+/* What the hunter page checks regularly: the hunter's own status, and their targets after replacing
+   the unavailable ones. Many hunters call this at once, so the target profiles are only
+   included when the list differs from knownTargetIds. Otherwise, targets is null */
+export async function loadHunterUpdates(conventionId, hunterId, knownTargetIds) {
+  await requireHunter(hunterId, conventionId);
+
+  const { data: hunter, error } = await supabase
+    .from("players")
+    .select("approved, reject_reason, invisible, targets")
+    .eq("convention_id", conventionId)
+    .eq("app_uid", hunterId)
+    .single();
+
+  throwOnError(error, "Could not load the hunter's updates");
+
+  const { targets: savedTargets, ...status } = hunter;
+  const { targetIds, poolExhausted } = await replaceUnavailableTargets(
+    conventionId,
+    hunterId,
+    targetListFromString(savedTargets)
+  );
+  const isChanged = stringFromTargetList(targetIds) !== stringFromTargetList(knownTargetIds);
+
+  return {
+    status,
+    poolExhausted,
+    targets: isChanged ? await getTargetProfiles(conventionId, hunterId) : null,
+  };
+}
 
 /* Fill the open slots in the hunter's target list. Never removes targets, so it needs no cooldown.
    Returns the updated targets and how many were added */
@@ -39,9 +72,20 @@ export async function fillTargetList(conventionId, hunterId) {
 }
 
 /* Replace the hunter's whole target list, at most once per cooldown.
-   Returns { ok: true, targets, lastRefresh }, or { ok: false, error, lastRefresh } during the cooldown */
+   Returns { ok: true, targets, lastRefresh }, { ok: false, error, lastRefresh } during the cooldown,
+   or { ok: false, poolExhausted: true } if there is nothing to refresh */
 export async function refreshTargets(conventionId, hunterId) {
   await requireHunter(hunterId, conventionId);
+
+  // Check this first, so a pointless refresh doesn't start the cooldown
+  const [currentTargets, possibleTargets] = await Promise.all([
+    getHunterTargetIds(conventionId, hunterId),
+    loadPossibleTargets(conventionId, hunterId),
+  ]);
+
+  if (isPoolExhausted(currentTargets, possibleTargets)) {
+    return { ok: false, poolExhausted: true };
+  }
 
   const now = Date.now();
   const lastRefresh = new Date(now).toISOString();
@@ -63,7 +107,6 @@ export async function refreshTargets(conventionId, hunterId) {
   }
 
   try {
-    const possibleTargets = await loadPossibleTargets(conventionId, hunterId);
     await saveTargetIds(conventionId, hunterId, addNewTargets([], possibleTargets));
   } catch (err) {
     // The old list is still in place, so let the hunter try again right away

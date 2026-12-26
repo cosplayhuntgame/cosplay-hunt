@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { supabase } from "@/lib/supabase/server";
 import { targetListFromString } from "@/lib/data/targetList";
-import { getTargetProfiles } from "@/lib/data/targets";
+import { getTargetProfiles, replaceUnavailableTargets } from "@/lib/data/targets";
 import { readHunterSession } from "@/lib/auth/hunterSession";
 import HunterPage from "./components/HunterPage";
 import HunterProfileClosed from "./components/HunterProfileClosed";
@@ -59,8 +59,14 @@ export default async function Page({ params }) {
     />
   }
 
+  const { targetIds, poolExhausted } = await replaceUnavailableTargets(
+    convention.id,
+    hunter.app_uid,
+    targetListFromString(hunter.targets)
+  );
+
   let targetProfiles = [];
-  if (hunter?.targets) {
+  if (targetIds.length > 0) {
     targetProfiles = await getTargetProfiles(convention.id, hunter.app_uid);
   }
 
@@ -68,5 +74,6 @@ export default async function Page({ params }) {
     hunter={hunter}
     convention={convention}
     targets={targetProfiles}
+    initialPoolExhausted={poolExhausted}
   />
 }

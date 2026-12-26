@@ -19,7 +19,12 @@ supports Next.js.
   and go back to pending when they edit their profile. They can hunt meanwhile.
 - Invisible players don't need a photo or character. They can hunt, but are
   never a target.
-- Hunters can swap their whole target list once every 60 minutes.
+- A target who turns invisible, pending or rejected is replaced by a new one. If
+  nobody is available the slot stays open, until the Hunter requests new targets.
+- Hunters can swap their whole target list once every 60 minutes, unless there
+  are too few possible targets left or they already have all of them.
+- An open player page checks for these changes every 20 seconds, and also updates
+  the player's own approval status.
 - Players are logged out every night. They get back in with their recovery code,
   which Admins can look up in the player's details.
 
