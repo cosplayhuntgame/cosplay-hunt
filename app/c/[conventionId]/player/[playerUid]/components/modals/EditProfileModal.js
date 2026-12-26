@@ -9,6 +9,7 @@ import { FormSubmission } from "@/lib/forms/FormSubmission";
 import { updatePlayer } from "@/app/actions/player";
 import { InputRow } from "@/components/ui/InputRow";
 import Avatar from "@/components/ui/Avatar";
+import { ErrorBubble } from "@/components/ui/ErrorBubble";
 import { PhotoModal } from "./PhotoModal";
 import { DeleteHunterPhotoModal } from "./DeleteHunterPhotoModal";
 import { approvalStatuses } from "@/lib/constants";
@@ -355,6 +356,9 @@ export function EditProfileModal({
                         </div>
                     </section>
                 </div>
+
+                {/* While confirming, the confirmation modal shows the error */}
+                {!showUpdateConfirm && <ErrorBubble message={error} className="mt-4" />}
 
                 <div className="mt-8 mb-2 flex flex-wrap items-center justify-center gap-4">
                     <button
