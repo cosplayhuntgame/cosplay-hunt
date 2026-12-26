@@ -69,17 +69,14 @@ export function TargetCard({ target, captured, onOpenInfo, onOpenCapture }) {
             CAPTURED
           </span>
         )}
-        <span className="absolute inset-x-2.5 bottom-2.5 w-fit rounded-lg bg-ink/60 px-2 py-1 font-mono text-[10.5px] uppercase tracking-wide text-parchment">
-          {target?.series || "Unknown series"}
-        </span>
       </button>
 
       <div>
         <h3 className="font-display text-2xl leading-none tracking-wide text-parchment">
           {target?.character || "Unidentified cosplayer"}
         </h3>
-        <p className="mt-1 font-body text-sm text-parchment/60">
-          {target?.name ? `From ${target?.series}` : "Unidentified series"}
+        <p className="mt-1 font-mono text-sm text-amber-500/80">
+          {target?.series || "Unknown series"}
         </p>
       </div>
 

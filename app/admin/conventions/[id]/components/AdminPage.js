@@ -9,6 +9,7 @@ import LeaderBoard from "./LeaderBoard";
 import { ConventionInfo } from "./ConventionInfo";
 import { loadAdminPlayers } from "@/app/actions/player";
 import { approvalStatuses } from "@/lib/constants";
+import { LinkLabel } from "@/components/ui/LinkLabel";
 import { TargetInfoContent } from "@/components/hunters/TargetInfoModal";
 
 export default function AdminDashboard({ convention }) {
@@ -94,7 +95,7 @@ export default function AdminDashboard({ convention }) {
       <div className="mt-4 mb-8">
         <Link href="/admin">
           <button type="button" className="btn-primary">
-            ← Back to dashboard
+            <LinkLabel>← Back to dashboard</LinkLabel>
           </button>
         </Link>
       </div>
@@ -137,7 +138,7 @@ export default function AdminDashboard({ convention }) {
       <div className="mt-10 mb-4 border-t border-parchment/10 pt-4">
         <Link href={`/admin/conventions/${conventionId}/display`}>
           <button type="button" className="btn-primary">
-            Switch to Display view
+            <LinkLabel>Switch to Display view</LinkLabel>
           </button>
         </Link>
       </div>

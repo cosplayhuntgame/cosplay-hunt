@@ -5,50 +5,47 @@ import Link from "next/link";
 export default function AboutSection({ conventionName }) {
     return (
         <>
-            <section className="mx-auto max-w-4xl px-6 py-8">
-                <div className="card-shell">
-                    <p className="eyebrow mb-3">The Game</p>
-                    <h2 className="font-display text-3xl font-bold sm:text-4xl">
-                        Welcome to the Cosplay Hunt!
-                    </h2>
+            <section className="mx-auto max-w-4xl px-2 pt-12">
+                <p className="eyebrow mb-3">The Game</p>
+                <h2 className="font-display text-3xl font-bold sm:text-4xl">
+                    Welcome to the Cosplay Hunt!
+                </h2>
 
-                    <div className="mt-6 space-y-4 text-parchment/70">
-                        <p>
-                            Today you are going on a quest to find as many cosplayers as possible at{" "}
-                            {conventionName}.
-                        </p>
-                        <p>
-                            Sign up and jump into the world where you are a Hunter. Look for other participating
-                            cosplayers and exchange personal codes to score points.
-                        </p>
-                        <p>
-                            Show off your cosplay, make new friends, and have a wonderful time at the convention!
-                        </p>
-                    </div>
+                <div className="mt-6 space-y-4 text-parchment/70">
+                    <p>
+                        Today you are going on a quest to find as many cosplayers as possible at{" "}
+                        {conventionName}.
+                    </p>
+                    <p>
+                        Sign up and jump into the world where you are a Hunter. Look for other participating
+                        cosplayers and exchange personal codes to score points.
+                    </p>
+                    <p>
+                        Show off your cosplay, make new friends, and have a wonderful time at the convention!
+                    </p>
                 </div>
             </section>
 
-            <section className="mx-auto max-w-4xl px-6 py-2">
-                <div className="card-shell">
-                    <h2 className="font-display text-3xl font-bold sm:text-4xl">
-                        Game rules
-                    </h2>
+            <section className="mx-auto max-w-4xl px-2 pb-10 pt-12">
+                <p className="eyebrow mb-3">The Rules</p>
+                <h2 className="font-display text-3xl font-bold sm:text-4xl">
+                    Game rules
+                </h2>
 
-                    <div className="mt-6 space-y-4 text-parchment/70">
-                        <p>
-                            When you play our game, please always remember to follow these rules:
-                        </p>
-                        <ul className="list-disc pl-5 space-y-2">
-                            <li>
-                                <strong>Respect other Hunters:</strong> Always be polite and respectful to other Hunters.
-                            </li>
-                            <li>
-                                <strong>Cosplay is not consent:</strong> Please do not touch or harass other Hunters. Always ask for permission before taking photos.
-                            </li>
-                        </ul>
-                    </div>
-
+                <div className="mt-6 space-y-4 text-parchment/70">
+                    <p>
+                        When you play our game, please always remember to follow these rules:
+                    </p>
+                    <ul className="list-disc pl-5 space-y-2">
+                        <li>
+                            <strong>Respect other Hunters:</strong> Always be polite and respectful to other Hunters.
+                        </li>
+                        <li>
+                            <strong>Cosplay is not consent:</strong> Please do not touch or harass other Hunters. Always ask for permission before taking photos.
+                        </li>
+                    </ul>
                 </div>
+
             </section>
 
             {/* <section className="mx-auto max-w-4xl px-6 py-2">

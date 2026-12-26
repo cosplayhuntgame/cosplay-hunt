@@ -75,7 +75,7 @@ export function RejectHunterModal({
             panelClassName="max-w-md px-6 pb-6 pt-12"
         >
             <div className="pt-1">
-                <Eyebrow className="text-flare">Reject Submission</Eyebrow>
+                <Eyebrow color="text-flare">Reject Submission</Eyebrow>
                 <h2
                     id="reject-hunter-title"
                     className="mb-1 mt-0.5 font-display text-3xl text-parchment"

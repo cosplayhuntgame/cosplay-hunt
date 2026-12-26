@@ -7,6 +7,7 @@ import { CenteredModal } from "@/components/modals/CenteredModal";
 import { ErrorBubble } from "@/components/ui/ErrorBubble";
 import { updatePlayerVisibility } from "@/app/actions/player";
 import { DetailRow } from "@/components/ui/DetailRow";
+import { Toggle } from "@/components/ui/Toggle";
 import ConfirmationModal from "@/components/modals/ConfirmationModal";
 import { EditProfileModal } from "./EditProfileModal";
 import { approvalStatuses } from "@/lib/constants";
@@ -149,15 +150,15 @@ export function HunterProfileContent({
                     )}
 
                     <div>
-                        <Eyebrow>
-                            {isInvisible ? "Invisible" : currentHunter?.series || "Active"}
-                        </Eyebrow>
                         <h2
                             id="hunter-profile-title"
                             className="font-display text-[28px] leading-tight text-parchment"
                         >
                             {isInvisible ? currentHunter?.name : currentHunter?.character}
                         </h2>
+                        <Eyebrow>
+                            {isInvisible ? "Invisible" : currentHunter?.series || "Active"}
+                        </Eyebrow>
                     </div>
                 </div>
 
@@ -185,9 +186,26 @@ export function HunterProfileContent({
                     <DetailRow label="Code" value={formatPlayerCode(currentHunter?.code)} />
                     <DetailRow label="Score" value={score} />
                     <DetailRow label="Contact" value={currentHunter?.contact || "—"} />
+                    <DetailRow
+                        label="Invisible"
+                        value={
+                            // Only moves after confirming
+                            <Toggle
+                                aria-label="Invisible"
+                                className="block"
+                                checked={isInvisible}
+                                disabled={isUpdating}
+                                onChange={
+                                    isInvisible
+                                        ? handleTurnVisibleClick
+                                        : () => setShowConfirm(true)
+                                }
+                            />
+                        }
+                    />
                 </dl>
 
-                <div className="mb-4 mt-10 flex flex-wrap items-center justify-center gap-10 border-parchment/10">
+                <div className="mb-1 mt-5 flex justify-center">
                     <button
                         type="button"
                         onClick={() =>
@@ -197,30 +215,10 @@ export function HunterProfileContent({
                                 uncheckInvisible: false,
                             })
                         }
-                        className="btn-secondary px-4 py-2 text-sm"
+                        className="btn-secondary"
                     >
                         Edit profile
                     </button>
-
-                    {!isInvisible ? (
-                        <button
-                            type="button"
-                            disabled={isUpdating}
-                            className="btn-primary px-5 py-2.5 text-sm disabled:opacity-50"
-                            onClick={() => setShowConfirm(true)}
-                        >
-                            Go invisible
-                        </button>
-                    ) : (
-                        <button
-                            type="button"
-                            disabled={isUpdating}
-                            className="btn-primary px-5 py-2.5 text-sm disabled:opacity-50"
-                            onClick={handleTurnVisibleClick}
-                        >
-                            Turn visible
-                        </button>
-                    )}
                 </div>
             </CenteredModal>
 
@@ -237,10 +235,8 @@ export function HunterProfileContent({
                         ? "Are you sure you want to become visible again?"
                         : "Are you sure you want to go invisible? Other Hunters will not be able to see your profile until you turn visible again."
                 }
-                confirmLabel="Yes, I understand"
-                cancelLabel="No, take me back!"
+                confirmLabel={isInvisible ? "Turn visible" : "Go invisible"}
                 isLoading={isUpdating}
-                variant={isInvisible ? "primary" : "danger"}
             />
 
             {/* Edit Profile Modal */}

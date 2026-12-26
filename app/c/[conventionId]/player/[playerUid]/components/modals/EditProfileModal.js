@@ -1,16 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { X } from "lucide-react";
 import { CenteredModal } from "@/components/modals/CenteredModal";
 import ConfirmationModal from "@/components/modals/ConfirmationModal";
 import { LoadingDots } from "@/components/ui/LoadingDots";
 import { FormSubmission } from "@/lib/forms/FormSubmission";
 import { updatePlayer } from "@/app/actions/player";
+import { DeleteButton } from "@/components/ui/DeleteButton";
 import { InputRow } from "@/components/ui/InputRow";
 import Avatar from "@/components/ui/Avatar";
 import { ErrorBubble } from "@/components/ui/ErrorBubble";
-import { PhotoModal } from "./PhotoModal";
 import { DeleteHunterPhotoModal } from "./DeleteHunterPhotoModal";
 import { approvalStatuses } from "@/lib/constants";
 import { isNonEmptyFile } from "@/lib/forms/formFields";
@@ -31,7 +30,6 @@ export function EditProfileModal({
         forceVisible ? false : Boolean(hunter?.invisible)
     );
     const [activeNotice, setActiveNotice] = useState(noticeMessage);
-    const [showPhotoModal, setShowPhotoModal] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [showUpdateConfirm, setShowUpdateConfirm] = useState(false);
     const [pendingForm, setPendingForm] = useState(null);
@@ -251,30 +249,11 @@ export function EditProfileModal({
                 <div className="grid w-full min-h-0 grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
                     <section className="flex min-h-0 min-w-0 h-full w-full flex-col items-center justify-between gap-4 p-1 text-center">
                         <div className="flex min-h-0 w-full flex-1 items-center justify-center">
-                            {hasPhoto ? (
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setShowPhotoModal(true);
-                                    }}
-                                    className="group flex w-full flex-col items-center gap-1.5 rounded-2xl transition-transform active:scale-95 focus:outline-none focus:ring-2 focus:ring-parchment/50"
-                                >
-                                    <Avatar
-                                        src={selectedPhotoUrl}
-                                        name={avatarName}
-                                        className="w-full aspect-square cursor-pointer rounded-2xl text-lg transition-opacity group-hover:opacity-90"
-                                    />
-                                    <span className="font-body text-xs text-parchment/60 group-hover:text-parchment/85">
-                                        Click to expand photo
-                                    </span>
-                                </button>
-                            ) : (
-                                <Avatar
-                                    src={null}
-                                    name={avatarName}
-                                    className="w-full aspect-square rounded-2xl text-lg"
-                                />
-                            )}
+                            <Avatar
+                                src={selectedPhotoUrl}
+                                name={avatarName}
+                                className="w-full aspect-square rounded-2xl text-lg"
+                            />
                         </div>
 
                         <div className="w-full shrink-0 text-left">
@@ -289,18 +268,14 @@ export function EditProfileModal({
                                     accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                                     disabled={saving || preparingPhoto}
                                     onChange={handlePhotoChange}
-                                    className="block w-full rounded-lg border border-parchment/10 bg-parchment/5 p-2 text-sm text-parchment/70 file:mr-3 file:rounded-md file:border-0 file:bg-parchment/10 file:px-3 file:py-1.5 file:text-sm file:text-parchment disabled:opacity-50"
+                                    className="field-file"
                                     required={!isInvisible && !selectedPhotoUrl}
                                 />
-                                <button
-                                    type="button"
-                                    aria-label="Delete photo"
+                                <DeleteButton
+                                    label="Delete photo"
                                     disabled={!selectedPhotoUrl || saving}
                                     onClick={handleRemovePhotoClick}
-                                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-600/80 text-white transition hover:bg-red-600 active:scale-95 disabled:opacity-40"
-                                >
-                                    <X size={20} strokeWidth={3} />
-                                </button>
+                                />
                             </div>
                         </div>
                     </section>
@@ -366,13 +341,13 @@ export function EditProfileModal({
                         onClick={() => {
                             onClose?.();
                         }}
-                        className="btn-secondary px-4 py-2 text-sm"
+                        className="btn-secondary"
                         disabled={saving}
                     >
                         Cancel
                     </button>
-                    <button type="submit" className="btn-primary px-5 py-2.5 text-sm" disabled={saving}>
-                        {saving ? <>Saving<LoadingDots /></> : "Submit changes"}
+                    <button type="submit" className="btn-primary" disabled={saving || preparingPhoto}>
+                        {saving ? <>Saving<LoadingDots /></> : preparingPhoto ? <>Processing photo<LoadingDots /></> : "Submit changes"}
                     </button>
                 </div>
             </form>
@@ -388,23 +363,10 @@ export function EditProfileModal({
                 onConfirm={handleSubmit}
                 title="Confirm Profile Changes"
                 description="Are you sure that you want to change your profile data? Your profile will have to be reapproved by staff."
-                confirmLabel="Yes, I understand"
+                confirmLabel="Save"
                 loadingLabel="Saving"
-                variant="primary"
                 isLoading={saving}
                 error={error}
-            />
-
-            {/* Full Photo Modal */}
-            <PhotoModal
-                open={showPhotoModal}
-                hunterUid={currentHunter?.app_uid}
-                photoUrl={selectedPhotoUrl}
-                characterName={currentHunter?.character}
-                onClose={() => {
-                    setShowPhotoModal(false);
-                }}
-                onPhotoDeleted={handlePhotoDeleted}
             />
 
             {/* Delete Photo Confirmation Modal */}

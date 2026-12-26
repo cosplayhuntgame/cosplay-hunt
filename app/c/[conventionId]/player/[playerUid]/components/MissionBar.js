@@ -43,11 +43,12 @@ export function MissionBar({ hunter, score, photoUrl, onOpenProfile }) {
     const StatusIcon = status.Icon;
 
     return (
-        <header className="sticky top-0 z-30 flex items-center gap-2.5 border-b border-parchment/10 bg-ink/90 px-4 pb-2.5 pt-[calc(10px+env(safe-area-inset-top))] backdrop-blur-md">
+        // The negative margins cancel the page padding of the root layout
+        <header className="sticky top-0 z-30 -mx-6 -mt-2 flex items-center gap-2.5 bg-ink/90 px-4 pb-2.5 pt-[calc(10px+env(safe-area-inset-top))] backdrop-blur-md sm:mx-0">
             <button
                 onClick={onOpenProfile}
                 aria-label="Open your hunter profile"
-                className="flex cursor-pointer items-center gap-2.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-flare/50"
+                className="flex cursor-pointer items-center gap-2 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-flare/50"
             >
                 <Avatar
                     key={`mission-avatar-${photoVersion}`}
@@ -55,7 +56,7 @@ export function MissionBar({ hunter, score, photoUrl, onOpenProfile }) {
                     name={isInvisible ? hunter?.name : hunter?.character}
                     className="h-9 w-9 rounded-full text-[11px]"
                 />
-                <span className="rounded-lg border border-parchment/10 bg-ink-light px-2.5 py-1 font-mono text-[15px] tracking-wide text-parchment">
+                <span className="rounded-lg border border-parchment/10 bg-ink-light px-2.5 py-1 font-mono text-sm tracking-wide text-parchment min-[360px]:whitespace-nowrap min-[400px]:text-[15px]">
                     Your code: {formatPlayerCode(hunter?.code)}
                 </span>
 

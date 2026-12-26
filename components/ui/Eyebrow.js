@@ -3,10 +3,10 @@
 // strings in every modal. Tweak spacing/color here once and it applies
 // everywhere.
 // ---------------------------------------------------------------------------
-export function Eyebrow({ children, className = "" }) {
+export function Eyebrow({ children, color = "text-gold", className = "" }) {
   return (
     <p
-      className={`font-mono text-[11px] uppercase tracking-wide text-gold ${className}`}
+      className={`font-mono text-[11px] uppercase tracking-wide ${color} ${className}`}
     >
       {children}
     </p>

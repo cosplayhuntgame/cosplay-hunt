@@ -80,12 +80,13 @@ export function CaptureContent({ conventionId, hunter, target, onClose, onCaptur
     }
 
     const isCaptured = status === "success";
-    const isDisabled = code.length !== 4 || status === "checking";
+    const isDisabled = code.length !== 4;
     const errorMessage = ERROR_MESSAGES[status];
 
     return (
         <div className="relative pt-1">
-            <Eyebrow>Log a capture</Eyebrow>
+            {/* The offset lines it up with the larger letters below */}
+            <Eyebrow color="text-flare" className="pl-0.5">Log a capture</Eyebrow>
             <h2 id="capture-title" className="mb-2 mt-0.5 pr-9 font-display text-3xl text-parchment">
                 {target.character}
             </h2>
@@ -120,6 +121,7 @@ export function CaptureContent({ conventionId, hunter, target, onClose, onCaptur
             <CaptureButton
                 captured={isCaptured}
                 disabled={isDisabled}
+                loading={status === "checking"}
                 onClick={handleSubmit}
                 // Keep focus in the code input, so the keyboard stays open
                 onMouseDown={(e) => e.preventDefault()}

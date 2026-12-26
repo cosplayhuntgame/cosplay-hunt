@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatDateTime } from "@/lib/format/formatDateTime";
 import Avatar from "@/components/ui/Avatar";
-import { X } from "lucide-react";
+import { DeleteButton } from "@/components/ui/DeleteButton";
+import { LoadingDots } from "@/components/ui/LoadingDots";
 import { InputRow } from "@/components/ui/InputRow";
 import ConfirmationModal from "@/components/modals/ConfirmationModal";
 import { removeConventionLogo, updateConvention } from "@/app/actions/convention";
@@ -156,11 +157,10 @@ export function ConventionInfo({ convention }) {
                                     accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                                     disabled={preparingLogo}
                                     onChange={handlePhotoChange}
-                                    className="block w-full rounded-lg border border-parchment/10 bg-parchment/5 p-3 text-sm text-parchment/70 file:mr-4 file:rounded-md file:border-0 file:bg-parchment/10 file:px-4 file:py-2 file:text-sm file:text-parchment"
+                                    className="field-file"
                                 />
-                                <button
-                                    type="button"
-                                    aria-label={`Delete ${convention.name}`}
+                                <DeleteButton
+                                    label={`Delete the logo of ${convention.name}`}
                                     onClick={() => {
                                         if (convention?.logo_url == null || convention.logo_url.trim() === "") {
                                             return;
@@ -168,10 +168,7 @@ export function ConventionInfo({ convention }) {
                                         setError("");
                                         setLogoToDelete(convention);
                                     }}
-                                    className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-600/80 text-white transition hover:bg-red-600 active:scale-95"
-                                >
-                                    <X size={20} strokeWidth={3} />
-                                </button>
+                                />
                             </div>
                         </div>
                     </section>
@@ -201,20 +198,20 @@ export function ConventionInfo({ convention }) {
                     <button
                         type="button"
                         onClick={() => console.log(`TODO: Implement remove all players functionality`)}
-                        className="px-4 py-2 text-sm rounded-xl font-medium transition-colors disabled:opacity-50 bg-red-600/80 hover:bg-red-600 text-white"
+                        className="btn-secondary"
                         disabled={saving}
                     >
                         Remove all players
                     </button>
 
                     <button type="submit" className="btn-primary" disabled={saving || preparingLogo}>
-                        Submit changes
+                        {saving ? <>Saving<LoadingDots /></> : preparingLogo ? <>Processing logo<LoadingDots /></> : "Submit changes"}
                     </button>
 
                     <button
                         type="button"
                         onClick={() => console.log(`TODO: Implement export data functionality`)}
-                        className="btn-secondary px-4 py-2 text-sm"
+                        className="btn-secondary"
                         disabled={saving}
                     >
                         Export data
@@ -230,11 +227,10 @@ export function ConventionInfo({ convention }) {
                 onConfirm={handleDeletePhoto}
                 title="Delete Logo?"
                 itemName={logoToDelete ? `the logo of ${logoToDelete.name}` : ""}
-                confirmLabel="Yes, delete"
+                confirmLabel="Delete"
                 loadingLabel="Deleting"
                 isLoading={deleting}
                 error={error}
-                variant="danger"
             />
         </>
     );

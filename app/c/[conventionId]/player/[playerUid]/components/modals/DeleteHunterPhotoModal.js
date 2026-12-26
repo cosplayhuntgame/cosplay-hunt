@@ -45,10 +45,9 @@ export function DeleteHunterPhotoModal({
             onConfirm={handleDeletePhoto}
             title="Delete your photo?"
             description="Are you sure you want to delete your photo? If you do so, you will be put in invisible mode."
-            confirmLabel="Yes, delete it"
-            cancelLabel="No, keep photo"
+            confirmLabel="Delete"
+            loadingLabel="Deleting"
             isLoading={isDeleting}
-            variant="danger"
         />
     );
 }

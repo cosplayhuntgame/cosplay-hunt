@@ -43,11 +43,10 @@ export function RemoveHunterModal({ hunter, onClose, onRemoved }) {
                     involved in. This action cannot be undone.
                 </>
             }
-            confirmLabel="Yes, remove"
+            confirmLabel="Remove"
             loadingLabel="Removing"
             isLoading={isRemoving}
             error={error}
-            variant="danger"
         />
     );
 }

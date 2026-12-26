@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { LinkLabel } from "@/components/ui/LinkLabel";
 import {
     formatTextDate,
     formatCompactTime,
@@ -142,7 +143,7 @@ export default function HeroSection({ convention, hunter, serverNow, onJoinClick
                             href={`/c/${convention.id}/player/${hunter.app_uid}`}
                             className="btn-primary mt-8 inline-block w-full max-w-xs px-8 py-3.5 text-base sm:mt-10 sm:w-auto sm:py-4 sm:text-lg"
                         >
-                            Go to my targets
+                            <LinkLabel>Go to my targets</LinkLabel>
                         </Link>
                     </div>
                 )}

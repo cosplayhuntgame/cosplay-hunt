@@ -4,12 +4,6 @@ import { useId } from "react";
 import { LoadingDots } from "@/components/ui/LoadingDots";
 import { CenteredModal } from "@/components/modals/CenteredModal";
 
-const VARIANT_STYLES = {
-    danger: "bg-red-600/80 hover:bg-red-600 text-white",
-    warning: "bg-amber-600/85 hover:bg-amber-600 text-white",
-    primary: "btn-primary",
-};
-
 export default function ConfirmationModal({
     isOpen = true,
     onClose,
@@ -20,7 +14,6 @@ export default function ConfirmationModal({
     confirmLabel = "Confirm",
     loadingLabel = "Processing",
     cancelLabel = "Cancel",
-    variant = "danger",
     isLoading = false,
     error = null,
     labelledBy,
@@ -31,8 +24,6 @@ export default function ConfirmationModal({
     if (!isOpen) {
         return null;
     }
-
-    const confirmButtonClass = VARIANT_STYLES[variant] || VARIANT_STYLES.danger;
 
     return (
         <CenteredModal
@@ -67,7 +58,7 @@ export default function ConfirmationModal({
                 <div className="flex items-center justify-center gap-3 pb-1 pt-2">
                     <button
                         type="button"
-                        className="btn-secondary px-4 py-2 text-sm"
+                        className="btn-secondary"
                         onClick={onClose}
                         disabled={isLoading}
                     >
@@ -76,7 +67,7 @@ export default function ConfirmationModal({
 
                     <button
                         type="button"
-                        className={`px-4 py-2 text-sm rounded-xl font-medium transition-colors disabled:opacity-50 ${confirmButtonClass}`}
+                        className="btn-primary"
                         onClick={onConfirm}
                         disabled={isLoading}
                     >

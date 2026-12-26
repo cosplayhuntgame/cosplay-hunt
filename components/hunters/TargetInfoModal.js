@@ -9,6 +9,7 @@ import { initialsFor } from "@/lib/format/initialsFor";
 import { approvalStatusLabels, approvalStatuses } from "@/lib/constants";
 import { updatePlayerApproval } from "@/app/actions/player";
 import { CaptureButton } from "./CaptureButton";
+import { LoadingDots } from "@/components/ui/LoadingDots";
 import { DetailRow } from "@/components/ui/DetailRow";
 import { formatNumber } from "@/lib/format/formatNumber";
 import { formatPlayerCode } from "@/lib/format/formatPlayerCode";
@@ -145,13 +146,13 @@ export function TargetInfoContent({
                         )}
                     </div>
 
-                    <Eyebrow>{target.series || "Unknown series"}</Eyebrow>
                     <h2
                         id="target-info-title"
-                        className="mb-1 mt-0.5 font-display text-4xl text-parchment"
+                        className="font-display text-4xl text-parchment"
                     >
                         {target.character || "Unidentified Cosplayer"}
                     </h2>
+                    <Eyebrow className="mb-3 mt-1">{target.series || "Unknown series"}</Eyebrow>
 
                     {isAdmin && isRejected && (
                         <ErrorBubble
@@ -172,7 +173,7 @@ export function TargetInfoContent({
                     {/* ---------------------------------------------------- */}
                     {isAdmin ? (
                         <div className="mt-4 border-t border-parchment/10 pt-2">
-                            <Eyebrow className="mb-1 text-flare">Admin Details</Eyebrow>
+                            <Eyebrow color="text-flare" className="mb-1">Admin Details</Eyebrow>
                             <dl className="divide-y divide-parchment/10">
                                 <DetailRow label="Player Name" value={target.name || "—"} />
                                 <DetailRow label="Code" value={formatPlayerCode(target.code)} />
@@ -208,7 +209,7 @@ export function TargetInfoContent({
                                     onClick={() => updateApprovalStatus(approvalStatuses.APPROVED)}
                                     className="flex-1 cursor-pointer rounded-xl bg-sage px-4 py-2.5 font-body text-sm font-bold text-ink transition-all hover:bg-sage/90 hover:shadow-lg hover:shadow-sage/10 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage/50"
                                 >
-                                    Approve
+                                    {isUpdating ? <>Approving<LoadingDots /></> : "Approve"}
                                 </button>
                             </div>
 
@@ -218,7 +219,7 @@ export function TargetInfoContent({
                                         type="button"
                                         disabled={isUpdating}
                                         onClick={() => setIsRemoveModalOpen(true)}
-                                        className="inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 font-body text-sm font-semibold text-red-400 transition-all hover:bg-red-600/80 hover:text-white active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50 disabled:opacity-50"
+                                        className="btn-secondary gap-2"
                                     >
                                         <Trash2 size={16} aria-hidden="true" />
                                         Remove Hunter
