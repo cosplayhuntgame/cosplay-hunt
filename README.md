@@ -76,7 +76,7 @@ npm run dev
 
 Go to `http://localhost:3000/admin` first, sign in and create a convention.
 The public site at `http://localhost:3000` shows the current or next
-convention, and stays empty without one.
+convention, and says "Next convention: TBA!" without one.
 
 New players need your approval before others can hunt them. To test with more
 players, see [Trying it out](docs/making-changes.md#trying-it-out).

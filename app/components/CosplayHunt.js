@@ -6,6 +6,7 @@ import AboutSection from "./sections/AboutSection";
 import JoinModal from "./modals/JoinModal";
 import AccountRecoveryModal from "./modals/AccountRecoveryModal";
 
+// `convention` is null when none is planned. Visitors can then only read about the game
 export default function CosplayHunt({ convention, hunter, serverNow }) {
   const [showModal, setShowModal] = useState(false);
   const [showRecoveryModal, setShowRecoveryModal] = useState(false);
@@ -20,7 +21,7 @@ export default function CosplayHunt({ convention, hunter, serverNow }) {
         onOpenRecoveryModal={() => setShowRecoveryModal(true)}
       />
 
-      <AboutSection conventionName={convention.name} />
+      <AboutSection conventionName={convention?.name} />
 
       {showModal && (
         <JoinModal
