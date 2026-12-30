@@ -76,8 +76,9 @@ builds the form data and always returns `{ ok, error, result }`.
   to the root of the project.
 - **Reuse before you build.** Look in `components/ui` and `components/modals`
   first, for example for `Modal`, `ConfirmationModal`, `FormField` and `Toggle`.
-- **Show that something is loading.** Use `LoadingDots` in a button that waits,
-  and `LinkLabel` in a button that opens another page.
+- **Show that something is loading.** Use `ButtonLabel` in a button that waits,
+  and `LinkLabel` in a button that opens another page. They keep the button at
+  one size.
 - **Comments say why**, not what the code already shows.
 
 ## Trying it out

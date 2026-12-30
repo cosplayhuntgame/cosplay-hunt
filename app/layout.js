@@ -2,6 +2,7 @@
 
 import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
 import { usePathname } from "next/navigation";
+import { HeaderNav } from "@/components/HeaderNav";
 import "./globals.css";
 
 const display = Space_Grotesk({
@@ -39,9 +40,7 @@ export default function RootLayout({ children }) {
                   Cosplay Hunt
                 </span>
               </a>
-              <nav className="font-mono text-xs uppercase tracking-widest text-parchment/60">
-                <a href="/admin" className="hover:text-flare">Admin</a>
-              </nav>
+              <HeaderNav />
             </div>
           </header>
         )}

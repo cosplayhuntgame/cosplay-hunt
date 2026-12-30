@@ -1,8 +1,8 @@
 "use client";
 
 import { useId } from "react";
-import { LoadingDots } from "@/components/ui/LoadingDots";
-import { CenteredModal } from "@/components/modals/CenteredModal";
+import { ButtonLabel } from "@/components/ui/ButtonLabel";
+import { Modal } from "@/components/modals/Modal";
 
 export default function ConfirmationModal({
     isOpen = true,
@@ -26,7 +26,7 @@ export default function ConfirmationModal({
     }
 
     return (
-        <CenteredModal
+        <Modal
             labelledBy={headingId}
             onClose={onClose}
         >
@@ -71,10 +71,10 @@ export default function ConfirmationModal({
                         onClick={onConfirm}
                         disabled={isLoading}
                     >
-                        {isLoading ? <>{loadingLabel}<LoadingDots /></> : confirmLabel}
+                        <ButtonLabel states={[[isLoading, loadingLabel]]}>{confirmLabel}</ButtonLabel>
                     </button>
                 </div>
             </div>
-        </CenteredModal>
+        </Modal>
     );
 }

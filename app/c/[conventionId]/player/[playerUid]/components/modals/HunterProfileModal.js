@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import Avatar from "@/components/ui/Avatar";
-import { CenteredModal } from "@/components/modals/CenteredModal";
+import { Modal } from "@/components/modals/Modal";
 import { ErrorBubble } from "@/components/ui/ErrorBubble";
 import { updatePlayerVisibility } from "@/app/actions/player";
 import { DetailRow } from "@/components/ui/DetailRow";
@@ -128,7 +128,7 @@ export function HunterProfileContent({
 
     return (
         <>
-            <CenteredModal
+            <Modal
                 labelledBy="hunter-profile-title"
                 onClose={onClose}
             >
@@ -220,7 +220,7 @@ export function HunterProfileContent({
                         Edit profile
                     </button>
                 </div>
-            </CenteredModal>
+            </Modal>
 
             {/* Visibility Confirmation Modal */}
             <ConfirmationModal
