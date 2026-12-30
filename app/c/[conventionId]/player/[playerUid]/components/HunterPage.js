@@ -299,8 +299,9 @@ export default function HunterPage({ convention, hunter, targets, initialPoolExh
             type="button"
             onClick={() => setRefreshAll(true)}
             disabled={isRefreshDisabled}
-            // Only the border and icon fade when disabled, so the text stays readable
-            className="btn-secondary w-[76vw] max-w-[320px] gap-2.5 whitespace-nowrap px-3 tabular-nums sm:w-full sm:max-w-none disabled:border-parchment/15 disabled:opacity-100"
+            // As round as a card, and quieter than its Capture button. Only the border and
+            // icon fade when disabled, so the text stays readable
+            className="btn-secondary w-[76vw] max-w-[320px] gap-2.5 whitespace-nowrap rounded-2xl border-parchment/15 px-3 text-parchment/60 tabular-nums sm:w-full sm:max-w-none disabled:border-parchment/10 disabled:opacity-100"
           >
             <RefreshCcw
               size={17}
