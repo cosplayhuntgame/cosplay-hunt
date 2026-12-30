@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect } from "react";
 import Link from "next/link";
 import { useAdminSession } from "@/hooks/useAdminSession";
-import { REFRESH_PERIOD } from "@/lib/constants";
+import { DISPLAY_REFRESH_PERIOD } from "@/lib/constants";
 import { usePolling } from "@/hooks/usePolling";
 import { loadDisplayData } from "@/app/actions/display";
 import { formatCountdownHHMMSS } from "@/lib/format/formatDateTime";
@@ -11,12 +11,13 @@ import LeaderBoard from "../../components/LeaderBoard";
 
 import HowToPlaySection from "./HowToPlaySection";
 import LatestCapturesSection from "./LatestCapturesSection";
+import { StatCard } from "./StatCard";
 
 const TOP_PLAYERS = 10;
 // The latest captures section has room for exactly three
 const LATEST_CAPTURES = 3;
 
-export default function ConventionDisplayPage({ convention }) {
+export default function ConventionDisplayPage({ convention, siteUrl }) {
     const { session, loading } = useAdminSession();
     const conventionId = convention.id;
 
@@ -64,7 +65,7 @@ export default function ConventionDisplayPage({ convention }) {
         setLoadFailed(false);
     }, [conventionId, session]);
 
-    usePolling(loadAll, session ? REFRESH_PERIOD * 1000 : null);
+    usePolling(loadAll, session ? DISPLAY_REFRESH_PERIOD * 1000 : null);
 
     if (loading || !session) {
         return (
@@ -97,17 +98,18 @@ export default function ConventionDisplayPage({ convention }) {
                     </div>
 
                     <div className="my-[3.5vh] shrink-0">
-                        <HowToPlaySection />
+                        <HowToPlaySection siteUrl={siteUrl} />
                     </div>
 
-                    {/* Countdown */}
-                    <div className="card-shell shrink-0 bg-parchment/5 px-4 py-2 font-mono">
-                        <p className="text-[min(0.85vw,1.5vh)] font-bold uppercase tracking-[0.25em] text-flare">
-                            Time remaining
-                        </p>
-                        <p className="text-right text-[min(4.2vw,7.5vh)] font-black leading-none tracking-wider text-parchment/75 tabular-nums">
-                            {countdown}
-                        </p>
+                    <div className="grid shrink-0 grid-cols-2 gap-[1.2vw]">
+                        <StatCard label="Time remaining">
+                            {/* The seconds are smaller, so the time fits in half the width */}
+                            {countdown.slice(0, -2)}
+                            <span className="text-[0.6em]">{countdown.slice(-2)}</span>
+                        </StatCard>
+
+                        {/* TODO: placeholder, as active Hunters aren't counted yet (#48) */}
+                        <StatCard label="Active hunters">00</StatCard>
                     </div>
                 </section>
 
