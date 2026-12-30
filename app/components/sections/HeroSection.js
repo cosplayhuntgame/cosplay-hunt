@@ -80,17 +80,23 @@ export default function HeroSection({ convention, hunter, serverNow, onJoinClick
             <div className="relative z-10 mx-auto w-full max-w-4xl text-center">
                 {/* Grouped metadata with tighter mobile spacing */}
                 <div className="mb-6 space-y-1.5 sm:mb-8 sm:space-y-3">
-                    <p className="eyebrow text-base sm:text-lg">
-                        {convention?.name}
-                        {convention?.theme && `: ${convention.theme}`}
-                    </p>
+                    {convention ? (
+                        <>
+                            <p className="eyebrow text-base sm:text-lg">
+                                {convention.name}
+                                {convention.theme && `: ${convention.theme}`}
+                            </p>
 
-                    <p className="eyebrow text-xs text-white sm:text-sm">
-                        {formattedDate} {startTime} - {endTime}
-                    </p>
-                    <p className="eyebrow text-xs text-white sm:text-sm">
-                        {convention?.venue}
-                    </p>
+                            <p className="eyebrow text-xs text-white sm:text-sm">
+                                {formattedDate} {startTime} - {endTime}
+                            </p>
+                            <p className="eyebrow text-xs text-white sm:text-sm">
+                                {convention.venue}
+                            </p>
+                        </>
+                    ) : (
+                        <p className="eyebrow text-base sm:text-lg">Next convention: TBA!</p>
+                    )}
                 </div>
 
                 <h1 className="font-display text-5xl font-bold leading-tight tracking-tight sm:text-7xl md:text-8xl">
@@ -101,7 +107,7 @@ export default function HeroSection({ convention, hunter, serverNow, onJoinClick
                     Find the characters. Meet the cosplayers. Complete the Hunt.
                 </p>
 
-                {!countdown.isStarted ? (
+                {!convention ? null : !countdown.isStarted ? (
                     <div className="mt-8 sm:mt-10">
                         <p className="eyebrow mb-2 text-xs sm:mb-4 sm:text-sm">
                             Starts In

@@ -8,6 +8,7 @@ Where to find things, how we write code, and how to get a change merged.
 |---|---|
 | Number of targets, points, cooldown, photo size | `lib/constants.js` |
 | Text on the home page and the game rules | `app/components/sections/` |
+| Link to our Instagram | `components/ui/InstagramLink.js` |
 | The form to join | `app/components/modals/JoinModal.js` |
 | The form to edit a profile | `EditProfileModal.js`, in the Hunter page folder |
 | Which targets someone gets | `lib/data/targets.js` |
@@ -102,7 +103,7 @@ Run `npm run build` before you open a pull request. It finds broken imports.
 
 | What you see | Likely reason |
 |---|---|
-| "No Convention found" | There is no convention that ends in the future |
+| "Next convention: TBA!" | There is no convention that ends in the future |
 | No button to join, but a countdown | The convention hasn't started yet |
 | "Hunter login required" | You're logged in as another Hunter, or the cookie expired |
 | A Hunter gets no targets | Nobody else is approved and visible, or all are captured |

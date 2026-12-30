@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { InstagramLink } from "@/components/ui/InstagramLink";
 
 export default function AboutSection({ conventionName }) {
     return (
@@ -13,8 +14,8 @@ export default function AboutSection({ conventionName }) {
 
                 <div className="mt-6 space-y-4 text-parchment/70">
                     <p>
-                        Today you are going on a quest to find as many cosplayers as possible at{" "}
-                        {conventionName}.
+                        {conventionName ? "Today you are going" : "Go"} on a quest to find as many
+                        cosplayers as possible at {conventionName || "a convention"}.
                     </p>
                     <p>
                         Sign up and jump into the world where you are a Hunter. Look for other participating
@@ -46,6 +47,9 @@ export default function AboutSection({ conventionName }) {
                     </ul>
                 </div>
 
+                <div className="mt-12 border-t border-parchment/10 pt-6 text-center">
+                    <InstagramLink />
+                </div>
             </section>
 
             {/* <section className="mx-auto max-w-4xl px-6 py-2">

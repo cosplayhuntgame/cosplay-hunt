@@ -1,5 +1,7 @@
 "use client";
 
+import { InstagramLink } from "@/components/ui/InstagramLink";
+
 // ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
@@ -15,6 +17,9 @@ export default function HunterProfileClosed({ convention, hunter, targets = [] }
       </main>
       Welcome back {hunter?.name}. This convention has ended! You ended with a score of {hunter?.score}. 
       Thanks for hunting, we hope you had fun, and keep an eye on our socials for the next edition!
+      <div className="mt-4">
+        <InstagramLink />
+      </div>
     </div>
   );
 }
