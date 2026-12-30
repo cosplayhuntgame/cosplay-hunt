@@ -29,7 +29,7 @@ supports Next.js.
   never a target.
 - A target who turns invisible, pending or rejected is replaced by a new one. If
   nobody is available the slot stays open, until the Hunter requests new targets.
-- Hunters can swap their whole target list once every 60 minutes, unless there
+- Hunters can swap their whole target list once every 30 minutes, unless there
   are too few possible targets left or they already have all of them.
 - An open player page checks for these changes every 20 seconds, and also updates
   the player's own approval status.

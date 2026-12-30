@@ -26,6 +26,7 @@ import { HunterProfileContent } from "./modals/HunterProfileModal";
 import { NoCharFoundModal } from "./modals/NoCharFoundModal";
 import ConfirmationModal from "@/components/modals/ConfirmationModal";
 import { ErrorBubble } from "@/components/ui/ErrorBubble";
+import { LoadingDots } from "@/components/ui/LoadingDots";
 
 import { useRouter } from "next/navigation";
 import { approvalStatuses } from "@/lib/constants";
@@ -225,11 +226,13 @@ export default function HunterPage({ convention, hunter, targets, initialPoolExh
   const isCooldownActive = timeLeftSeconds > 0;
   const isRefreshDisabled = poolExhausted || isCooldownActive || isRefreshing;
 
-  let refreshLabel = "Request new targets";
-  if (poolExhausted) {
-    refreshLabel = "You have exhausted the Target pool";
+  let refreshLabel = "Refresh all Targets";
+  if (isRefreshing) {
+    refreshLabel = <>Refreshing<LoadingDots /></>;
+  } else if (poolExhausted) {
+    refreshLabel = "No new Targets left";
   } else if (isCooldownActive) {
-    refreshLabel = formatMMSS(timeLeftSeconds);
+    refreshLabel = `New refresh in ${formatMMSS(timeLeftSeconds)}`;
   }
 
   const currentInfoTarget = currentTargets.find((t) => t?.app_uid === infoTargetId);
@@ -290,21 +293,24 @@ export default function HunterPage({ convention, hunter, targets, initialPoolExh
           )}
         </ul>
 
-        <button
-          onClick={() => {
-            if (!isRefreshDisabled) {
-              setRefreshAll(true);
-            }
-          }}
-          disabled={isRefreshDisabled}
-          className={`mt-6 flex w-[70%] mx-auto items-center justify-center gap-3 rounded-sm border py-3 font-body text-[14.5px] font-semibold transition-all ${isRefreshDisabled
-            ? "border-subtle/30 bg-ink/50 text-parchment/40 cursor-not-allowed opacity-60"
-            : "border-subtle bg-ink text-subtle hover:bg-subtle/10 cursor-pointer"
-            }`}
-        >
-          <RefreshCcw size={17} strokeWidth={2.25} className={isRefreshDisabled ? "opacity-40" : ""} />
-          {refreshLabel}
-        </button>
+        {/* As wide as a card on phones, and as the whole row on larger screens */}
+        <div className="mt-4 px-4">
+          <button
+            type="button"
+            onClick={() => setRefreshAll(true)}
+            disabled={isRefreshDisabled}
+            // Only the border and icon fade when disabled, so the text stays readable
+            className="btn-secondary w-[76vw] max-w-[320px] gap-2.5 whitespace-nowrap px-3 tabular-nums sm:w-full sm:max-w-none disabled:border-parchment/15 disabled:opacity-100"
+          >
+            <RefreshCcw
+              size={17}
+              strokeWidth={2.25}
+              aria-hidden="true"
+              className={`shrink-0 ${isRefreshDisabled ? "opacity-40" : ""}`}
+            />
+            <span>{refreshLabel}</span>
+          </button>
+        </div>
 
         <ErrorBubble message={refreshError} className="mx-4 mt-3" />
       </main>
@@ -347,8 +353,8 @@ export default function HunterPage({ convention, hunter, targets, initialPoolExh
         onClose={() => setRefreshAll(false)}
         onConfirm={() => handleTargetRefresh(convention.id, hunter.app_uid)}
         isLoading={isRefreshing}
-        title="Refresh entire pool?"
-        description={`Are you sure you want to refresh your entire pool? You can only do this once every ${REFRESH_COOLDOWN_MINUTES} minutes!`}
+        title="Refresh all Targets?"
+        description={`Are you sure you want to replace all your Targets? You can only do this once every ${REFRESH_COOLDOWN_MINUTES} minutes!`}
         confirmLabel="Refresh"
       />
     </div>
