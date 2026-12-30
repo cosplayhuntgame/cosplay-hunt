@@ -104,7 +104,7 @@ get new targets, which are easy to mix up:
 | Function | When | Cooldown |
 |---|---|---|
 | `fillTargetList` | On joining, and with the "Request new targets" card. Only fills open slots | No |
-| `refreshTargets` | With the button below the cards. Replaces the whole list | 60 minutes |
+| `refreshTargets` | With the button below the cards. Replaces the whole list | 30 minutes |
 | `replaceUnavailableTargets` | By itself, when a target can't be hunted anymore | No |
 
 ## Keeping pages up to date
