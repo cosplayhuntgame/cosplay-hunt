@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createPlayer } from "@/app/actions/player";
 import { Modal } from "@/components/modals/Modal";
 import { ButtonLabel } from "@/components/ui/ButtonLabel";
-import { Toggle } from "@/components/ui/Toggle";
+import { VisibilityField } from "@/components/hunters/VisibilityField";
 import { FormField } from "@/components/ui/FormField";
 import { FormSubmission } from "@/lib/forms/FormSubmission";
 import { preparePhotoForUpload } from "@/lib/photos/preparePhotoForUpload";
@@ -124,27 +124,13 @@ export default function JoinModal({ convention, onClose }) {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-5">
-                <div className="rounded-sm border border-parchment/20 bg-ink-light p-4">
-                    <div className="flex items-center justify-between gap-4">
-                        <label htmlFor="invisible" className="cursor-pointer font-bold">
-                            Hide me from other Hunters
-                        </label>
-                        <Toggle
-                            id="invisible"
-                            aria-describedby="invisible-help"
-                            checked={form.invisible}
-                            onChange={(e) => {
-                                const checked = e.target.checked;
-                                updateForm("invisible", checked);
-                                if (checked) updateForm("photo", null);
-                            }}
-                        />
-                    </div>
-                    <p id="invisible-help" className="mt-2 text-sm text-parchment/60">
-                        Turn this on if you don&rsquo;t want to be a target. Nobody will see your
-                        cosplay, and you don&rsquo;t need a photo. You can still hunt others.
-                    </p>
-                </div>
+                <VisibilityField
+                    isInvisible={form.invisible}
+                    onChange={(invisible) => {
+                        updateForm("invisible", invisible);
+                        if (invisible) updateForm("photo", null);
+                    }}
+                />
 
                 {!form.invisible && (
                     <>

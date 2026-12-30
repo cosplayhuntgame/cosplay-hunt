@@ -8,6 +8,7 @@ import { FormSubmission } from "@/lib/forms/FormSubmission";
 import { updatePlayer } from "@/app/actions/player";
 import { DeleteButton } from "@/components/ui/DeleteButton";
 import { InputRow } from "@/components/ui/InputRow";
+import { VisibilityField } from "@/components/hunters/VisibilityField";
 import Avatar from "@/components/ui/Avatar";
 import { ErrorBubble } from "@/components/ui/ErrorBubble";
 import { DeleteHunterPhotoModal } from "./DeleteHunterPhotoModal";
@@ -16,10 +17,11 @@ import { isNonEmptyFile } from "@/lib/forms/formFields";
 import { stripCacheBust, withCacheBust } from "@/lib/photos/photoUrls";
 import { preparePhotoForUpload } from "@/lib/photos/preparePhotoForUpload";
 
+const listFormat = new Intl.ListFormat("en-GB");
+
 export function EditProfileModal({
     hunter,
     photoUrl,
-    noticeMessage = "",
     forceVisible = false,
     onClose,
     onPhotoDeleted,
@@ -29,7 +31,9 @@ export function EditProfileModal({
     const [isInvisible, setIsInvisible] = useState(
         forceVisible ? false : Boolean(hunter?.invisible)
     );
-    const [activeNotice, setActiveNotice] = useState(noticeMessage);
+    // Only to show what is missing: the form itself reads these from the inputs
+    const [character, setCharacter] = useState(hunter?.character ?? "");
+    const [series, setSeries] = useState(hunter?.series ?? "");
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [showUpdateConfirm, setShowUpdateConfirm] = useState(false);
     const [pendingForm, setPendingForm] = useState(null);
@@ -49,10 +53,6 @@ export function EditProfileModal({
     }, [hunter?.invisible, forceVisible]);
 
     useEffect(() => {
-        setActiveNotice(noticeMessage);
-    }, [noticeMessage]);
-
-    useEffect(() => {
         setSelectedPhotoUrl(photoUrl || null);
     }, [photoUrl]);
 
@@ -63,11 +63,18 @@ export function EditProfileModal({
         };
     }, [selectedPhotoUrl]);
 
-    const hasPhoto = Boolean(selectedPhotoUrl);
+    // Not selectedPhotoUrl: every Hunter has a photo address, even without a photo
+    const hasPhoto = Boolean(preparedPhotoFile || currentHunter?.image_url);
     const avatarName =
         isInvisible && !hasPhoto
             ? currentHunter?.name
             : currentHunter?.character || currentHunter?.name;
+
+    const missingFields = [
+        !hasPhoto && "a photo",
+        !character.trim() && "a character",
+        !series.trim() && "a series",
+    ].filter(Boolean);
 
     const handlePhotoChange = async (e) => {
         const file = e.target.files?.[0];
@@ -82,6 +89,8 @@ export function EditProfileModal({
 
             const blobUrl = URL.createObjectURL(photoFile);
             setSelectedPhotoUrl(blobUrl);
+            // Who adds a photo wants to be seen. The switch can still be turned back on
+            setIsInvisible(false);
         } catch (err) {
             e.target.value = "";
             setPreparedPhotoFile(null);
@@ -101,7 +110,10 @@ export function EditProfileModal({
         setSelectedPhotoUrl(null);
         setIsInvisible(true);
         setCurrentHunter((prev) => (prev ? { ...prev, invisible: true, image_url: null } : prev));
+        // Puts the saved values back in the inputs
         setFormVersion((prev) => prev + 1);
+        setCharacter(currentHunter?.character ?? "");
+        setSeries(currentHunter?.series ?? "");
 
         if (onPhotoDeleted) {
             await onPhotoDeleted();
@@ -218,7 +230,6 @@ export function EditProfileModal({
         }
 
         setPreparedPhotoFile(null);
-        setActiveNotice("");
         setShowUpdateConfirm(false);
         setPendingForm(null);
     }
@@ -232,22 +243,28 @@ export function EditProfileModal({
             backdropClassName="z-[70] bg-black/70"
             panelClassName="max-w-2xl rounded-3xl border border-parchment/10 bg-ink-light"
         >
-            <h2 id="profile-edit-title" className="font-display text-2xl text-parchment mb-2">
+            <h2 id="profile-edit-title" className="font-display text-2xl text-parchment mb-4">
                 Edit Profile
             </h2>
 
-            {activeNotice && (
-                <p
-                    role="alert"
-                    className="mb-4 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3.5 py-2.5 font-body text-sm text-amber-200"
-                >
-                    {activeNotice}
-                </p>
-            )}
-
             <form key={formVersion} onSubmit={handleFormSubmit}>
+                <div className="mb-5">
+                    <VisibilityField isInvisible={isInvisible} onChange={setIsInvisible}>
+                        <p
+                            role="status"
+                            className={`mt-3 border-t border-parchment/10 pt-3 text-sm font-semibold ${!isInvisible && missingFields.length > 0 ? "text-amber-200" : "text-parchment"}`}
+                        >
+                            {isInvisible
+                                ? "You are invisible to other Hunters."
+                                : missingFields.length > 0
+                                    ? `To become visible, add ${listFormat.format(missingFields)}.`
+                                    : "You are visible. Other Hunters can get you as a Target after approval."}
+                        </p>
+                    </VisibilityField>
+                </div>
+
                 <div className="grid w-full min-h-0 grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
-                    <section className="flex min-h-0 min-w-0 h-full w-full flex-col items-center justify-between gap-4 p-1 text-center">
+                    <section className="flex min-h-0 min-w-0 h-full w-full flex-col items-center justify-between gap-4 text-center">
                         <div className="flex min-h-0 w-full flex-1 items-center justify-center">
                             <Avatar
                                 src={selectedPhotoUrl}
@@ -269,11 +286,11 @@ export function EditProfileModal({
                                     disabled={saving || preparingPhoto}
                                     onChange={handlePhotoChange}
                                     className="field-file"
-                                    required={!isInvisible && !selectedPhotoUrl}
+                                    required={!isInvisible && !hasPhoto}
                                 />
                                 <DeleteButton
                                     label="Delete photo"
-                                    disabled={!selectedPhotoUrl || saving}
+                                    disabled={!hasPhoto || saving}
                                     onClick={handleRemovePhotoClick}
                                 />
                             </div>
@@ -305,19 +322,11 @@ export function EditProfileModal({
                                     type="textarea"
                                 />
                                 <InputRow
-                                    label="Invisible"
-                                    value={isInvisible}
-                                    name="invisible"
-                                    type="checkbox"
-                                    onChange={(e) => {
-                                        setIsInvisible(e.target.checked);
-                                    }}
-                                />
-                                <InputRow
                                     label="Character"
                                     value={currentHunter?.character}
                                     name="character"
                                     placeholder="Character name"
+                                    onChange={(e) => setCharacter(e.target.value)}
                                     required={!isInvisible}
                                 />
                                 <InputRow
@@ -325,6 +334,7 @@ export function EditProfileModal({
                                     value={currentHunter?.series}
                                     name="series"
                                     placeholder="Anime, game, movie, etc."
+                                    onChange={(e) => setSeries(e.target.value)}
                                     required={!isInvisible}
                                 />
                             </dl>
