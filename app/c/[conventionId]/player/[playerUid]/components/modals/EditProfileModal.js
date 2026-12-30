@@ -264,7 +264,7 @@ export function EditProfileModal({
                 </div>
 
                 <div className="grid w-full min-h-0 grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
-                    <section className="flex min-h-0 min-w-0 h-full w-full flex-col items-center justify-between gap-4 p-1 text-center">
+                    <section className="flex min-h-0 min-w-0 h-full w-full flex-col items-center justify-between gap-4 text-center">
                         <div className="flex min-h-0 w-full flex-1 items-center justify-center">
                             <Avatar
                                 src={selectedPhotoUrl}
