@@ -115,7 +115,7 @@ Open pages ask the server for news every few seconds, with the `usePolling` hook
 |---|---|---|
 | Hunter page | 20 seconds, and only while the page is in view | `loadHunterUpdates` |
 | Convention page for Admins | 5 seconds | `loadAdminPlayers` |
-| Big screen | 20 seconds | `loadDisplayData` |
+| Big screen | 5 seconds | `loadDisplayData` |
 
 If loading fails, the page keeps showing the last data and tries again later.
 

@@ -83,11 +83,12 @@ players, see [Trying it out](docs/making-changes.md#trying-it-out).
 
 ## 4. Deploy
 
-Every host needs the four environment variables from `.env.example`. Set them
+Every host needs the environment variables from `.env.example`. Set them
 before building, as the `NEXT_PUBLIC_` ones are built into the site.
 
 The big-screen display shows the address and QR code of the live site. For your
-own copy, change them in `HowToPlaySection.js`.
+own copy, set `SITE_URL` to its address. Without `SITE_URL`, the display uses the
+address that you opened it with.
 
 ### Vercel
 

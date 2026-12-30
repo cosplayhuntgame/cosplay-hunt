@@ -11,7 +11,8 @@ Where to find things, how we write code, and how to get a change merged.
 | The form to join | `app/components/modals/JoinModal.js` |
 | The form to edit a profile | `EditProfileModal.js`, in the Hunter page folder |
 | Which targets someone gets | `lib/data/targets.js` |
-| Steps, address and QR code on the big screen | `HowToPlaySection.js` |
+| Steps on the big screen | `HowToPlaySection.js` |
+| Address and QR code on the big screen | `SITE_URL` in `.env.local`, or in the settings of the host |
 | Colors and fonts | `tailwind.config.js` |
 | Buttons, inputs and cards | `app/globals.css`, such as `.btn-primary` |
 | Tables, buckets and database rules | `supabase/schema.sql`, and the live database |
