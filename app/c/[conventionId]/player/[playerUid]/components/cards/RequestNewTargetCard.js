@@ -43,7 +43,7 @@ export function RequestNewTargetCard({ conventionId, hunterId, onNewTargets, onN
         <span className="absolute bottom-2.5 right-2.5 h-5 w-5 rounded-br-sm border-b-2 border-r-2 border-parchment/40 transition-colors group-hover:border-flare" />
 
         {/* Plus Button Icon / Spinner */}
-        <div className="flex h-14 w-14 items-center justify-center rounded-full border border-parchment/20 bg-ink-light text-parchment transition-all group-hover:scale-105 group-hover:border-flare group-hover:bg-flare group-hover:text-ink">
+        <div className="flex h-14 w-14 items-center justify-center rounded-full border border-parchment/20 bg-ink-light text-parchment transition-colors group-hover:border-flare group-hover:bg-flare group-hover:text-ink">
           {isLoading ? (
             <Loader2 className="h-7 w-7 animate-spin" />
           ) : (
@@ -75,7 +75,7 @@ export function RequestNewTargetCard({ conventionId, hunterId, onNewTargets, onN
         type="button"
         onClick={requestNewTargets}
         disabled={isLoading}
-        className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-flare py-3 font-body text-[14.5px] font-semibold text-ink transition hover:bg-flare-dim active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-flare/50 disabled:opacity-50"
+        className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-flare py-3 font-body text-[14.5px] font-semibold text-ink transition-colors hover:bg-flare-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-flare/50 disabled:opacity-50"
       >
         {isLoading ? (
           <>

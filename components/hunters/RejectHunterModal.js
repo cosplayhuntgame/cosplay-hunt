@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { CenteredModal } from "@/components/modals/CenteredModal";
-import { LoadingDots } from "@/components/ui/LoadingDots";
+import { Modal } from "@/components/modals/Modal";
+import { ButtonLabel } from "@/components/ui/ButtonLabel";
 import { FormSubmission } from "@/lib/forms/FormSubmission";
 import { updatePlayerApproval, updatePlayerRejection } from "@/app/actions/player";
 import { approvalStatuses } from "@/lib/constants";
@@ -68,11 +68,11 @@ export function RejectHunterModal({
     };
 
     return (
-        <CenteredModal
+        <Modal
             labelledBy="reject-hunter-title"
             onClose={onClose}
             backdropClassName="z-[70] bg-black/75"
-            panelClassName="max-w-md px-6 pb-6 pt-12"
+            contentClassName="px-6 pb-6 pt-12"
         >
             <div className="pt-1">
                 <Eyebrow color="text-flare">Reject Submission</Eyebrow>
@@ -127,13 +127,15 @@ export function RejectHunterModal({
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="cursor-pointer rounded-xl bg-flare px-4 py-2.5 font-body text-sm font-bold text-ink transition hover:bg-flare/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-flare/50 disabled:opacity-50"
+                            className="cursor-pointer rounded-xl bg-flare px-4 py-2.5 font-body text-sm font-bold text-ink transition-colors hover:bg-flare/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-flare/50 disabled:opacity-50"
                         >
-                            {isSubmitting ? <>Rejecting<LoadingDots /></> : "Confirm Rejection"}
+                            <ButtonLabel states={[[isSubmitting, "Rejecting"]]}>
+                                Confirm Rejection
+                            </ButtonLabel>
                         </button>
                     </div>
                 </form>
             </div>
-        </CenteredModal>
+        </Modal>
     );
 }

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createPlayer } from "@/app/actions/player";
 import { Modal } from "@/components/modals/Modal";
-import { LoadingDots } from "@/components/ui/LoadingDots";
+import { ButtonLabel } from "@/components/ui/ButtonLabel";
 import { Toggle } from "@/components/ui/Toggle";
 import { FormField } from "@/components/ui/FormField";
 import { FormSubmission } from "@/lib/forms/FormSubmission";
@@ -110,9 +110,8 @@ export default function JoinModal({ convention, onClose }) {
         <Modal
             onClose={onClose}
             labelledBy="join-modal-title"
-            handleClassName=""
-            backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
-            panelClassName="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-black p-6 shadow-2xl sm:p-8"
+            panelClassName="max-w-2xl rounded-xl bg-black shadow-2xl"
+            contentClassName="p-6 sm:p-8"
         >
             <div className="mb-8 pr-8">
                 <p className="eyebrow mb-2">Join the game</p>
@@ -230,7 +229,9 @@ export default function JoinModal({ convention, onClose }) {
                         className="btn-primary disabled:opacity-50"
                         disabled={saving || preparingPhoto}
                     >
-                        {saving ? <>Joining<LoadingDots /></> : preparingPhoto ? <>Processing photo<LoadingDots /></> : "Join The Game"}
+                        <ButtonLabel states={[[saving, "Joining"], [preparingPhoto, "Processing"]]}>
+                            Join The Game
+                        </ButtonLabel>
                     </button>
                 </div>
             </form>

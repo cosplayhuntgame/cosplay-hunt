@@ -5,7 +5,7 @@ import { createConvention } from "@/app/actions/convention";
 import { FormSubmission } from "@/lib/forms/FormSubmission";
 import { prepareLogoForUpload } from "@/lib/photos/prepareLogoForUpload";
 import { FormField } from "@/components/ui/FormField";
-import { LoadingDots } from "@/components/ui/LoadingDots";
+import { ButtonLabel } from "@/components/ui/ButtonLabel";
 
 export default function ConventionForm({ onConventionCreated }) {
     const [form, setForm] = useState({
@@ -140,7 +140,9 @@ export default function ConventionForm({ onConventionCreated }) {
                 {error && <p className="text-sm text-flare">{error}</p>}
 
                 <button className="btn-primary" type="submit" disabled={saving || preparingLogo}>
-                    {saving ? <>Creating<LoadingDots /></> : preparingLogo ? <>Processing logo<LoadingDots /></> : "Create convention"}
+                    <ButtonLabel states={[[saving, "Creating"], [preparingLogo, "Processing"]]}>
+                        Create convention
+                    </ButtonLabel>
                 </button>
             </form>
         </section>

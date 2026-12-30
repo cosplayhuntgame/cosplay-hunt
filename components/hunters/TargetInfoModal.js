@@ -3,13 +3,13 @@
 import { useEffect, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { Eyebrow } from "@/components/ui/Eyebrow";
-import { CenteredModal } from "@/components/modals/CenteredModal";
+import { Modal } from "@/components/modals/Modal";
 import { ErrorBubble } from "@/components/ui/ErrorBubble";
 import { initialsFor } from "@/lib/format/initialsFor";
 import { approvalStatusLabels, approvalStatuses } from "@/lib/constants";
 import { updatePlayerApproval } from "@/app/actions/player";
 import { CaptureButton } from "./CaptureButton";
-import { LoadingDots } from "@/components/ui/LoadingDots";
+import { ButtonLabel } from "@/components/ui/ButtonLabel";
 import { DetailRow } from "@/components/ui/DetailRow";
 import { formatNumber } from "@/lib/format/formatNumber";
 import { formatPlayerCode } from "@/lib/format/formatPlayerCode";
@@ -125,10 +125,10 @@ export function TargetInfoContent({
 
     return (
         <>
-            <CenteredModal
+            <Modal
                 labelledBy="target-info-title"
                 onClose={onClose}
-                panelClassName="max-w-md px-6 pb-5 pt-12"
+                contentClassName="px-6 pb-5 pt-12"
             >
                 <div className="pt-1">
                     <div className="mb-4 flex aspect-[16/11] w-full items-center justify-center overflow-hidden rounded-2xl bg-ink">
@@ -198,7 +198,7 @@ export function TargetInfoContent({
                                     type="button"
                                     disabled={isUpdating}
                                     onClick={() => setIsRejectModalOpen(true)}
-                                    className="flex-1 cursor-pointer rounded-xl border border-flare/30 bg-flare/10 px-4 py-2.5 font-body text-sm font-semibold text-flare transition-all hover:bg-flare hover:text-ink active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-flare/50"
+                                    className="flex-1 cursor-pointer rounded-xl border border-flare/30 bg-flare/10 px-4 py-2.5 font-body text-sm font-semibold text-flare transition-colors hover:bg-flare hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-flare/50"
                                 >
                                     Reject
                                 </button>
@@ -207,9 +207,9 @@ export function TargetInfoContent({
                                     type="button"
                                     disabled={isUpdating}
                                     onClick={() => updateApprovalStatus(approvalStatuses.APPROVED)}
-                                    className="flex-1 cursor-pointer rounded-xl bg-sage px-4 py-2.5 font-body text-sm font-bold text-ink transition-all hover:bg-sage/90 hover:shadow-lg hover:shadow-sage/10 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage/50"
+                                    className="flex-1 cursor-pointer rounded-xl bg-sage px-4 py-2.5 font-body text-sm font-bold text-ink transition-colors hover:bg-sage/90 hover:shadow-lg hover:shadow-sage/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage/50"
                                 >
-                                    {isUpdating ? <>Approving<LoadingDots /></> : "Approve"}
+                                    <ButtonLabel states={[[isUpdating, "Approving"]]}>Approve</ButtonLabel>
                                 </button>
                             </div>
 
@@ -244,7 +244,7 @@ export function TargetInfoContent({
                         </div>
                     )}
                 </div>
-            </CenteredModal>
+            </Modal>
 
             {isAdmin && isRejectModalOpen && (
                 <RejectHunterModal

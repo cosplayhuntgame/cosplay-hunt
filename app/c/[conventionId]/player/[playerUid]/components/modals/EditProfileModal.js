@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CenteredModal } from "@/components/modals/CenteredModal";
+import { Modal } from "@/components/modals/Modal";
 import ConfirmationModal from "@/components/modals/ConfirmationModal";
-import { LoadingDots } from "@/components/ui/LoadingDots";
+import { ButtonLabel } from "@/components/ui/ButtonLabel";
 import { FormSubmission } from "@/lib/forms/FormSubmission";
 import { updatePlayer } from "@/app/actions/player";
 import { DeleteButton } from "@/components/ui/DeleteButton";
@@ -224,13 +224,13 @@ export function EditProfileModal({
     }
 
     return (
-        <CenteredModal
+        <Modal
             labelledBy="profile-edit-title"
             onClose={() => {
                 onClose?.();
             }}
             backdropClassName="z-[70] bg-black/70"
-            panelClassName="max-w-2xl px-6 py-5"
+            panelClassName="max-w-2xl rounded-3xl border border-parchment/10 bg-ink-light"
         >
             <h2 id="profile-edit-title" className="font-display text-2xl text-parchment mb-2">
                 Edit Profile
@@ -347,7 +347,9 @@ export function EditProfileModal({
                         Cancel
                     </button>
                     <button type="submit" className="btn-primary" disabled={saving || preparingPhoto}>
-                        {saving ? <>Saving<LoadingDots /></> : preparingPhoto ? <>Processing photo<LoadingDots /></> : "Submit changes"}
+                        <ButtonLabel states={[[saving, "Saving"], [preparingPhoto, "Processing"]]}>
+                            Submit changes
+                        </ButtonLabel>
                     </button>
                 </div>
             </form>
@@ -378,6 +380,6 @@ export function EditProfileModal({
                 }}
                 onDeleted={handlePhotoDeleted}
             />
-        </CenteredModal>
+        </Modal>
     );
 }

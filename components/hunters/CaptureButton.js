@@ -24,9 +24,9 @@ export function CaptureButton({
             onMouseDown={onMouseDown}
             disabled={isDisabled}
             aria-busy={loading}
-            className={`flex w-full items-center justify-center gap-2 rounded-xl py-3 font-body text-[14.5px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-light ${isCaptured
+            className={`flex w-full items-center justify-center gap-2 rounded-xl py-3 font-body text-[14.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-light ${isCaptured
                     ? "cursor-default border border-sage/40 bg-sage/10 text-sage opacity-90"
-                    : `cursor-pointer bg-flare text-ink hover:bg-flare-dim active:scale-[0.98] focus-visible:ring-flare/50 disabled:cursor-default ${loading ? "disabled:opacity-80" : "disabled:opacity-45"}`
+                    : `cursor-pointer bg-flare text-ink hover:bg-flare-dim focus-visible:ring-flare/50 disabled:cursor-default ${loading ? "disabled:opacity-80" : "disabled:opacity-45"}`
                 } ${className}`}
         >
             {isCaptured ? (

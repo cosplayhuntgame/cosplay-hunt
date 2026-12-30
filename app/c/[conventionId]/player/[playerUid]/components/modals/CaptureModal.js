@@ -7,13 +7,6 @@ import { Eyebrow } from "@/components/ui/Eyebrow";
 import { CodeDigitsInput } from "../CodeDigitsInput";
 import { Modal } from "@/components/modals/Modal";
 
-// On phones this modal sits at the top of the screen, so the keyboard doesn't
-// cover the code input, the messages or the Capture button.
-const BACKDROP_CLASS =
-    "fixed inset-0 z-[60] flex items-start justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center sm:p-4";
-const PANEL_CLASS =
-    "relative max-h-[86dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-parchment/10 bg-ink-light px-5 py-5";
-
 const ERROR_MESSAGES = {
     wrong: "That code doesn't match. Double-check and try again.",
     duplicate: "You already captured this Hunter.",
@@ -34,9 +27,7 @@ export function CaptureModal({
         <Modal
             labelledBy="capture-title"
             onClose={onClose}
-            backdropClassName={BACKDROP_CLASS}
-            panelClassName={PANEL_CLASS}
-            handleClassName=""
+            contentClassName="p-5"
         >
             <CaptureContent
                 conventionId={conventionId}
