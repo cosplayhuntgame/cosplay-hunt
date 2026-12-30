@@ -28,7 +28,6 @@ export function HunterProfileContent({
     const [photoVersion, setPhotoVersion] = useState(0);
     const [editModalConfig, setEditModalConfig] = useState({
         open: false,
-        message: "",
         uncheckInvisible: false,
     });
 
@@ -108,7 +107,7 @@ export function HunterProfileContent({
     };
 
     const hasRequiredVisibleFields = Boolean(
-        (currentHunter?.image_url || currentPhotoUrl) &&
+        currentHunter?.image_url &&
         currentHunter?.character?.trim() &&
         currentHunter?.series?.trim()
     );
@@ -117,7 +116,6 @@ export function HunterProfileContent({
         if (!hasRequiredVisibleFields) {
             setEditModalConfig({
                 open: true,
-                message: "Fill in the required fields to make your profile visible",
                 uncheckInvisible: true,
             });
             return;
@@ -187,11 +185,11 @@ export function HunterProfileContent({
                     <DetailRow label="Score" value={score} />
                     <DetailRow label="Contact" value={currentHunter?.contact || "—"} />
                     <DetailRow
-                        label="Invisible"
+                        label="Hide me from other Hunters"
                         value={
                             // Only moves after confirming
                             <Toggle
-                                aria-label="Invisible"
+                                aria-label="Hide me from other Hunters"
                                 className="block"
                                 checked={isInvisible}
                                 disabled={isUpdating}
@@ -211,7 +209,6 @@ export function HunterProfileContent({
                         onClick={() =>
                             setEditModalConfig({
                                 open: true,
-                                message: "",
                                 uncheckInvisible: false,
                             })
                         }
@@ -244,12 +241,10 @@ export function HunterProfileContent({
                 <EditProfileModal
                     hunter={currentHunter}
                     photoUrl={currentPhotoUrl}
-                    noticeMessage={editModalConfig.message}
                     forceVisible={editModalConfig.uncheckInvisible}
                     onClose={() =>
                         setEditModalConfig({
                             open: false,
-                            message: "",
                             uncheckInvisible: false,
                         })
                     }

@@ -1,5 +1,3 @@
-import { Toggle } from "@/components/ui/Toggle";
-
 export function InputRow({
   label,
   value,
@@ -11,7 +9,6 @@ export function InputRow({
   onChange,
 }) {
   const isTextarea = type === "textarea" || type === "field-input";
-  const isCheckbox = type === "checkbox";
 
   return (
     <div className="contents">
@@ -28,14 +25,6 @@ export function InputRow({
             defaultValue={value ?? ""}
             required={required}
           />
-        ) : isCheckbox ? (
-          <Toggle
-            name={name}
-            aria-label={label}
-            checked={Boolean(value)}
-            required={required}
-            onChange={onChange ?? (() => { })}
-          />
         ) : (
           <input
             name={name}
@@ -44,6 +33,7 @@ export function InputRow({
             placeholder={placeholder}
             defaultValue={value ?? ""}
             required={required}
+            onChange={onChange}
           />
         )}
       </dd>
